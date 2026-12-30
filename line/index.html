@@ -31,6 +31,56 @@ dialog{background:#112644;color:white;position:fixed;margin:auto;width:min(94%,5
 dialog::backdrop{background:#020a19cc}hr{border:none;border-top:1px solid var(--edge);margin:14px 0}summary{cursor:pointer;padding:7px 0;font-weight:650}
 .big{font:bold 39px/1.3 Georgia;color:var(--gold)}.warn{color:#ffc4b6}.score{padding:12px 0;border-bottom:1px solid var(--edge)}
 @media(max-width:365px){main{padding:10px 10px 130px}.grid{grid-template-columns:1fr}nav button{font-size:12px}.hero:after{font-size:100px}}
+.sky{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(ellipse at 50% 120%,#f78171,#672e95 43%,#201644 78%);height:clamp(210px,35svh,360px);isolation:isolate;border:1px solid #ffffff24}
+.sky:before,.sky:after{content:'';position:absolute;inset:-240px 0 0;z-index:-1;background:radial-gradient(#fff 1px,transparent 1.6px) 20px 10px/103px 78px,radial-gradient(#fff9 1px,transparent 1.5px) 0 0/51px 117px}
+.sky:after{opacity:.5;transform:rotate(22deg);inset:-200px}
+.sky.fly:before{animation:stars .9s linear infinite}
+@keyframes stars{to{transform:translateY(234px)}}
+.sky .moon{position:absolute;width:64px;height:64px;right:9%;top:12%;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff5b9,#f29268 80%);box-shadow:0 0 32px #ff8a633d;transform:rotate(-26deg);z-index:-1}
+.moon:after{content:'';position:absolute;inset:38% -34%;border:5px solid #fc9ec2;border-top-color:transparent;border-radius:60%}
+.clouds{position:absolute;left:0;bottom:-1px;width:100%;height:28%;z-index:-1}
+.fly .clouds{transition:transform 2s;transform:translateY(100%)}
+.ship{position:absolute;width:82px;height:154px;left:calc(50% - 41px);top:calc(52% - 77px);filter:drop-shadow(0 6px 15px #fd62a088);transform:rotate(20deg);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -7px}}
+.fly .ship{transform:rotate(0) scale(.8);top:calc(65% - 77px);transition:transform .35s}
+.fly #fire{animation:fire .11s alternate infinite;transform-origin:50% 70%}
+@keyframes fire{to{transform:scaleY(1.28)}}
+.fly .moon{transform:translateY(22vh) rotate(-26deg);transition:transform 9s linear}
+.intro .ship{left:66%;width:26%;transform:rotate(32deg)}
+.intro{display:flex;align-items:center;padding:20px;height:245px}
+.intro .moon{width:35px;height:35px;right:29%;top:9%}
+.intro h1{font:900 clamp(32px,10vw,62px)/1 system-ui;letter-spacing:-.06em;margin:10px 0}
+.intro p{font-size:14px}
+#flight{text-align:center;margin-top:10px;height:clamp(212px,36svh,365px)}
+#flight .readout{position:absolute;inset:12px 0 auto;z-index:2;text-shadow:0 3px 20px #23143e}
+#number{font-size:clamp(36px,6svh,60px);font-weight:900;letter-spacing:-.04em;line-height:1.04;font-variant-numeric:tabular-nums}
+#caption{font-size:13px;font-weight:650}
+#flight:not(.fly) .ship{top:calc(68% - 77px);scale:.72}
+#flight.done .ship{display:none}
+#flight.done .readout{top:33%}
+.spark{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px var(--ink);animation:burst 1.8s ease-out both}
+@keyframes burst{to{transform:translate(var(--x),var(--y));opacity:0}}
+#controls{margin:12px 0;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
+#cash{min-height:64px;border-radius:18px;font-size:21px;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:0 6px 28px #09051b88}
+#cash:disabled{background:#302951;color:white;opacity:1}
+#board .row{padding:9px 0;border-bottom:1px solid var(--edge)}
+#board .row:last-child{border:0}
+#board span{min-width:0;overflow-wrap:anywhere}
+#board b{min-width:54px;text-align:right}
+#board .result{margin-left:auto;white-space:nowrap;font-size:14px}
+#board .me{color:var(--mint)}
+#ticker{font-size:14px;text-align:center;min-height:22px}
+#requests:empty{display:none}
+@media(max-height:610px){header{margin:0 0 6px}#flight{height:185px;min-height:0}#flight .ship{scale:.68}#cash{min-height:50px}#flight .moon{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){*,:before,:after,#fire{animation:none!important;transition:none!important}.spark{display:none}}
+#flight.counting .readout{top:50%;transform:translateY(-50%)}
+#flight.counting #number{font-size:clamp(84px,15svh,132px);color:var(--gold);line-height:1;text-shadow:0 0 34px #ff8e4a77}
+#flight.counting .ship{opacity:.13}
+#flight.counting #caption{font-size:15px;text-transform:uppercase;letter-spacing:2px}
+#flight.counting #number.pulse{animation:pulse .82s ease-out both}
+@keyframes pulse{from{transform:scale(1.38);opacity:.2}to{transform:scale(1);opacity:1}}
+
+#flight{margin:8px 0}#amounts button{font-size:15px;padding:8px 2px}.compact{display:none}nav:has([data-v=rocket]) button{font-size:13px}#board .tiny{font-size:11px;padding:5px}@media(max-width:370px){nav:has([data-v=rocket]) button{font-size:11px}}
 </style></head>
 <body><main><header><a href="../">‹ &nbsp; MISHKA ✦ APPS</a><small id="status">2027</small></header>
 <div id="view">Загружаем линию…</div></main><div id="dock"></div><div role="status" id="note"></div><div id="net"></div><dialog id="modal"></dialog>
@@ -99,6 +149,153 @@ function ticket(b,p){
  }
  return {factor,pay:lost||pending?0:Math.round(b.amount*factor),label:lost?'Не сыграло':pending?'В игре':voided?'Возврат':'Выигрыш'}
 }
+const space=`<div class="moon"></div>
+<svg aria-hidden="true" class="clouds" viewBox="0 0 400 80" preserveAspectRatio="none"><path fill="#f3aadc" opacity=".66" d="M0 5Q55 0 65 45Q108 25 135 70H245Q272 33 304 42Q332 0 400 20V80H0Z"/><path fill="#ab87e7" d="M0 24Q35 13 54 53Q90 37 108 69Q141 46 165 80H248Q274 50 320 60Q352 19 400 34V80H0Z"/><path fill="#644baa" d="M0 52Q37 45 68 80H306Q336 56 356 64Q385 44 400 50V80H0Z"/></svg>
+<svg class="ship" aria-hidden="true" viewBox="0 0 100 180">
+<defs><linearGradient id="body"><stop stop-color="#b6cbfb"/><stop offset=".45" stop-color="#fffef2"/><stop offset="1" stop-color="#9281d8"/></linearGradient><linearGradient id="red"><stop stop-color="#ff8448"/><stop offset=".6" stop-color="#ff4166"/><stop offset="1" stop-color="#bc215e"/></linearGradient></defs>
+<g id="fire"><path fill="#ff5170" d="M33 115Q32 140 50 172Q68 138 67 115Z"/><path fill="#ffdc72" d="M38 115Q36 132 50 155Q64 132 62 115Z"/><path fill="white" d="M44 115L50 140L56 115Z"/></g>
+<path fill="#453272" d="M34 99H66L70 119H30Z"/>
+<path fill="url(#red)" d="M31 70Q5 81 8 126L39 99H61L92 126Q95 81 69 70Z"/>
+<path fill="url(#body)" d="M50 4Q10 45 31 107H69Q90 45 50 4Z"/>
+<path fill="url(#red)" d="M50 4Q37 17 31 34Q50 40 69 34Q63 17 50 4M28 94Q50 98 72 94L69 107H31Z"/>
+<circle cx="50" cy="61" r="17" fill="#58468d"/><circle cx="50" cy="61" r="13" fill="#40d5ef"/><path fill="#eaffff" d="M39 61Q41 49 55 51L42 65Z"/>
+</svg>`
+const COUNT=10, LEAD=5000, REST=10000, MAX=18000
+const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
+const rfactor=n=>'×'+(n/100).toFixed(2).replace('.',',')
+const elapsed=p=>now()-p.stamp-LEAD
+const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
+function fireworks(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ for(let i=0;i<62;i++){
+ const a=i*2.4,r=65+Math.random()*160
+ const e=document.createElement('i');e.className='spark'
+ e.style.cssText=`--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;--ink:${['#ffe28a','#8ef4fe','#ff7eb1'][i%3]};animation-delay:${i%4*.045}s`
+ $('#flight').append(e)
+ }
+}
+function countdown(ms){
+ const flight=$('#flight'),number=$('#number'),sec=Math.ceil(-ms/1000)
+ const counting=ms<0&&sec<=3
+ flight.classList.toggle('counting',counting)
+ if(counting&&number.textContent!==String(sec)){
+ number.classList.remove('pulse')
+ void number.offsetWidth
+ number.classList.add('pulse')
+ }
+ if(!counting)number.classList.remove('pulse')
+}
+const START=300, WINDOW=3500, stakeSizes=[10,25,50,100,200]
+const age=q=>now()-q.stamp-WINDOW
+const eligible=(q,u)=>!q.out?.[u]
+const bonus=(q,u)=>Math.max(0,(q.bank[u]??START)-START)
+const usable=(q,u)=>Math.min(200,q.bank[u]-10*(COUNT-q.round))
+function readyCheck(r){
+ const q=r.public.rocket
+ if(q?.phase!=='prep')return
+ const active=Object.keys(q.bank).filter(u=>eligible(q,u))
+ if(active.length&&active.every(u=>q.stakes?.[u])){
+ q.phase='flight';q.stamp=serverTimestamp();r.stopAtMs=randomFlight()
+ }
+}
+function begin(r){
+ const p=r.public
+ check(p.finished&&!p.rocket,'Сначала заверши «Линию»')
+ p.rocket={round:1,phase:'prep',token:id(),bank:Object.fromEntries(Object.keys(p.players).map(u=>[u,START]))}
+}
+function take(r,u,a){
+ const p=r.public,q=p.rocket
+ if(!q||!r.members[u]||!q.bank||!Object.hasOwn(q.bank,u)||!eligible(q,u))return
+ let o
+ try{o=JSON.parse(a.payload)}catch{return}
+ if(o?.token!==q.token)return
+ if(a.type==='ready'&&q.phase==='prep'&&!q.stakes?.[u]){
+ const n=o.amount
+ if(!stakeSizes.includes(n)||n>usable(q,u))return
+ ;(q.stakes??={})[u]=n
+ q.bank[u]-=n
+ }
+ if(a.type==='cashout'&&q.phase==='flight'&&q.stakes?.[u]&&!q.wins?.[u]){
+ const ms=a.timestamp-q.stamp-WINDOW
+ if(ms<0||ms>=r.stopAtMs)return
+ const n=Math.floor(q.stakes[u]*points(ms)/100)
+ ;(q.wins??={})[u]={amount:n,at:points(ms)}
+ q.bank[u]+=n
+ }
+}
+function advance(r){
+ const q=r.public.rocket
+ if(!q)return
+ if(q.phase==='flight'&&age(q)>=r.stopAtMs){
+ q.phase=q.round===COUNT?'final':'prep'
+ q.last={crash:points(r.stopAtMs),round:q.round,stakes:q.stakes}
+ if(q.wins)q.last.wins=q.wins
+ delete q.wins;delete q.stakes;delete r.stopAtMs
+ if(q.phase==='prep'){q.round++;q.token=id()}
+ }
+ readyCheck(r)
+}
+let rocketLock=false,posting=false,selected=0,selectedToken='',seenRocket=false,lastBurst=''
+async function autoFlight(){
+ const q=whole?.public?.rocket
+ if(!host||!connected||busy||rocketLock||q?.phase!=='flight'||age(q)<whole.stopAtMs)return
+ rocketLock=true
+ try{await mutate(()=>{})}catch(e){fail(e);await new Promise(r=>setTimeout(r,2000))}finally{rocketLock=false}
+}
+function totals(){
+ const q=pub.rocket
+ const list=entries(pub.players).map(([u,x])=>({...x,plus:bonus(q,u),total:x.balance+bonus(q,u)})).sort((a,b)=>b.total-a.total)
+ return panel(`<div class="tag">Итог двух игр</div><h2>🏆 ${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш в Ракете</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
+}
+function rocket(){
+ const q=pub.rocket,final=q.phase==='final',prep=q.phase==='prep',last=q.last
+ const here=eligible(q,uid),stake=q.stakes?.[uid]
+ const active=Object.keys(q.bank).filter(u=>eligible(q,u))
+ const pending=active.filter(u=>!q.stakes?.[u])
+ const result=last?`<div class="panel">Полёт ${last.round} · взрыв <b>${rfactor(last.crash)}</b><br><small>${last.stakes?.[uid]?'Ставка '+last.stakes[uid]+' · выплата '+(last.wins?.[uid]?.amount||0)+' 🍊':'Наблюдатель'}</small></div>`:''
+ if(final)return `<section class="sky done" id="flight">${space}<div class="readout"><div id="number">+${bonus(q,uid)} 🍊</div><div id="caption">Твой бонус за 10 полётов</div></div></section>${totals()}${result}`
+ if(selectedToken!==q.token){selected=0;selectedToken=q.token}
+ return `<div class="row"><b>Полёт ${q.round} / 10</b><span>Банк · <span id="bank">${money(q.bank[uid])}</span></span></div>
+ ${prep&&q.round===1?`<section class="sky intro" style="height:160px;margin-top:8px">${space}<div><div class="tag">Сюрприз!</div><h1>Ракета</h1><p>Шанс отыграться</p></div></section>`:''}
+ ${prep?`<div class="panel"><div class="tag">Готовы ${active.length-pending.length} из ${active.length}</div>
+ ${here?stake?`<h3>Ставка ${money(stake)} принята</h3>`:`<h3>Выбери ставку</h3><div class="row" id="amounts">${stakeSizes.map(n=>`<button data-a="stake" data-v="${n}" class="${selected===n?'picked':''}" ${n>usable(q,uid)?'disabled':''}>${n}</button>`).join('')}</div>
+ <p class="dim">${q.round<COUNT?'Резерв на остальные полёты — '+money(10*(COUNT-q.round)):'Последний полёт'}</p><button id="ready" class="primary" data-a="ready" ${selected?'':'disabled'}>${selected?'Готов · '+money(selected):'Готов'}</button>`:'<p>Ты наблюдаешь за полётом</p>'}
+ <p class="dim">Ждём ${pending.map(u=>esc(pub.players[u].name)).join(', ')||'запуска'}</p></div>${result}
+ <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. К «Линии» прибавится только то, что останется сверх 300 🍊. Счёт «Линии» не уменьшится.</details>`:
+ `<section class="sky" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>
+ <div id="controls"><button id="cash" class="primary" data-a="cash" disabled>Готовься</button></div><div id="ticker"></div>`}
+ <article id="board"><div class="tag">Экипаж · банк</div>${entries(pub.players).sort(([a],[b])=>q.bank[b]-q.bank[a]).map(([u,x])=>`<div class="row"><span>${esc(x.avatar)} ${esc(x.name)}</span><span class="result">${q.out?.[u]?'зритель':q.wins?.[u]?rfactor(q.wins[u].at):q.stakes?.[u]?prep?'готов':'летит':'думает'}</span><b>${q.bank[u]}</b>${host&&prep&&!q.stakes?.[u]?btn('spectator',q.out?.[u]?'Вернуть':'В зрители',u,'tiny'):''}</div>`).join('')}</article>`
+}
+function updateFlight(){
+ const q=pub?.rocket
+ if(tab!=='rocket'||!q)return
+ if(q.phase==='prep'){
+ const ready=$('#ready')
+ if(ready)ready.disabled=!selected||posting||actionPending||!connected
+ return
+ }
+ if(q.phase==='final'||!$('#cash'))return
+ const ms=age(q),stake=q.stakes?.[uid],win=q.wins?.[uid],cash=$('#cash')
+ const display=(s,v)=>{const el=$(s);if(el.textContent!==String(v))el.textContent=v}
+ $('#flight').classList.toggle('fly',ms>=0)
+ countdown(ms)
+ display('#number',ms< -3000?'✦':ms<0?Math.ceil(-ms/1000):rfactor(points(ms)))
+ display('#caption',ms<0?'До старта':ms>=MAX?'Ждём ведущего':'Ещё в полёте · '+(values(q.stakes).length-values(q.wins).length))
+ cash.disabled=!connected||posting||actionPending||!!win||!stake||ms<0||ms>=MAX
+ display('#cash',!stake?'Наблюдаешь':win?'Забрал '+money(win.amount):posting||actionPending?'Проверяем…':ms<0?'Ставка '+money(stake):ms>=MAX?'Ожидание…':'Забрать '+money(Math.floor(stake*points(ms)/100)))
+ const latest=entries(q.wins).sort((a,b)=>b[1].at-a[1].at)[0]
+ display('#ticker',latest?pub.players[latest[0]].name+' забирает '+rfactor(latest[1].at):'Успей до взрыва!')
+}
+async function sendFlight(a){
+ const q=pub.rocket
+ check(connected&&!actionPending&&!posting&&q,'Подожди подтверждения')
+ check(a==='ready'?q.phase==='prep'&&!q.stakes?.[uid]&&selected:q.phase==='flight'&&age(q)>=0&&q.stakes?.[uid]&&!q.wins?.[uid],'Время вышло')
+ posting=true
+ try{await set(at('actions/'+uid),{type:a==='ready'?'ready':'cashout',payload:JSON.stringify({token:q.token,amount:selected}),timestamp:serverTimestamp()})}finally{posting=false;updateFlight()}
+}
+setInterval(()=>{updateFlight();autoFlight()},50)
+
+
 function balances(r){
  const p=r.public
  for(const [u,x] of entries(p.players)){
@@ -132,8 +329,8 @@ async function mutate(fn){
  const res=await runTransaction(room,r=>{
  if(!r)return r
  balances(r)
- for(const [u,a] of entries(r.actions))accept(r,u,a)
- delete r.actions;balances(r);fn(r);balances(r)
+ for(const [u,a] of entries(r.actions))a.type==="bet"?accept(r,u,a):take(r,u,a)
+ delete r.actions;advance(r);balances(r);fn(r);readyCheck(r);balances(r)
  return r
  },{applyLocally:false})
  check(res.committed&&res.snapshot.exists(),'Комната недоступна')
@@ -160,15 +357,16 @@ function tickets(){
  }).join('')||panel('Пока нет ставок. Выбери исход в разделе «Линия».')
 }
 function rank(){
+ if(pub.rocket?.phase==='final')return totals()+panel('<b>Результаты «Линии»</b>'+entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance)+'</p>').join(''))
  const list=entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance)
- return panel(`<div class="tag">${pub.finished?'Финал • Победители':'Текущий лидер'}</div><h2>${list.filter(([,x])=>x.balance===list[0][1].balance).map(([,x])=>esc(x.name)).join(', ')} 🏆</h2>${list.map(([u,x])=>`<div class="row score"><span>${1+list.findIndex(([,y])=>y.balance===x.balance)}. ${esc(x.avatar)} ${esc(x.name)} ${u===uid?'· ты':''}</span><b>${money(x.balance)}</b></div>`).join('')}<p class="dim">${pub.finished?'Все события рассчитаны.':'Пока ставки в игре, в таблице показан свободный баланс.'}</p>`)
+ return panel(`<div class="tag">${pub.finished?'Итоги «Линии»':'Текущий лидер'}</div><h2>${list.filter(([,x])=>x.balance===list[0][1].balance).map(([,x])=>esc(x.name)).join(', ')} 🏆</h2>${list.map(([u,x])=>`<div class="row score"><span>${1+list.findIndex(([,y])=>y.balance===x.balance)}. ${esc(x.avatar)} ${esc(x.name)} ${u===uid?'· ты':''}</span><b>${money(x.balance)}</b></div>`).join('')}<p class="dim">${pub.finished?'Все события рассчитаны.':'Пока ставки в игре, в таблице показан свободный баланс.'}</p>`)
 }
 function admin(){
  const requests=entries(whole.joinRequests)
  return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
  ${requests.map(([u,x])=>`<hr><h3>${esc(x.avatar)} ${esc(x.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>${btn('recover','Восстановить место игрока',u,'tiny')}`).join('')}
  <hr><p class="dim">Держи вкладку открытой. На вкладке «Линия» ты тоже можешь играть. Если свернёшь её, обработка новых заявок может приостановиться. Не закрывай событие позже его начала.</p>
- <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Игра завершена':btn('pause','Закрыть все события')}
+ <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?(pub.rocket?'Линия завершена':btn('launch','🚀 Раскрыть Ракету','','primary')):btn('pause','Закрыть все события')}
  ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить игру'):''}</div>`)+
  entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
  <small>${values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length} ставок</small>
@@ -178,11 +376,36 @@ function paint(){
  if(!pub?.players?.[uid])return
  const x=pub.players[uid],count=entries(whole?.joinRequests).length
  const tabs={line:'Линия',bets:'Ставки',rank:'Рейтинг'}
+ if(pub.rocket){
+ tabs.rocket='🚀 Ракета'
+ if(!seenRocket){if(modal.open)modal.close();seenRocket=true;localStorage.revealedRoom=code;tab='rocket';scrollTo(0,0)}
+ }
  if(host)tabs.admin='Пульт'+(count?' ('+count+')':'')
  for(const k in slip)if(used(k)||!open(pub.markets[k],pub)||pub.markets[k].odds[slip[k].pick]!==slip[k].odds)delete slip[k]
- view.innerHTML=`<div class="row"><small>Комната ${code} · ${values(pub.players).length}/8</small>${btn('exit','В меню','','tiny')}</div><section class="hero"><div class="tag">${esc(x.avatar)} ${esc(x.name)}</div><div class="big">${money(x.balance)}</div><small>${1+values(pub.players).filter(y=>y.balance>x.balance).length} место · Новогодняя линия</small></section>
+ if(tab==='rocket'&&pub.rocket?.phase==='flight'&&$('#cash')&&view.dataset.roundKey===pub.rocket.token){
+ const t=document.createElement('template');t.innerHTML=rocket()
+ $('#board').replaceWith(t.content.querySelector('#board'));$('#bank').textContent=money(pub.rocket.bank[uid]);updateFlight();return
+ }
+ view.dataset.roundKey=pub.rocket?.token||''
+ view.innerHTML=`<div class="row"><small>Комната ${code} · ${values(pub.players).length}/8</small>${btn('exit','В меню','','tiny')}</div><section class="${tab==='rocket'?'compact':'hero'}"><div class="tag">${esc(x.avatar)} ${esc(x.name)}</div><div class="big">${money(x.balance)}</div><small>${1+values(pub.players).filter(y=>y.balance>x.balance).length} место · Новогодняя линия</small></section>
  <nav>${entries(tabs).map(([k,v])=>btn('tab',v,k,tab===k?'selected':'')).join('')}</nav>`+
- ({line,tickets,rank,admin,bets:tickets})[tab]()
+ ({line,tickets,rank,admin,rocket,bets:tickets})[tab]()
+ if(tab==='rocket'){
+ dock.innerHTML='';updateFlight()
+ const q=pub.rocket
+ if(q.phase==='flight')scrollTo(0,0)
+ if(q.phase!=='flight'&&q.last&&lastBurst!==q.last.round){
+ lastBurst=q.last.round;scrollTo(0,0)
+ if(q.phase==='final')fireworks()
+ else{
+ const overlay=document.createElement('div')
+ overlay.id='flight';overlay.className='sky done';overlay.style.cssText='position:fixed;inset:20% 5% auto;margin:auto;max-width:480px;pointer-events:none;z-index:6'
+ overlay.innerHTML=space+'<div class="readout"><div id="number">'+rfactor(q.last.crash)+'</div><div id="caption">Взрыв · выплата '+money(q.last.wins?.[uid]?.amount||0)+'</div></div>'
+ document.body.append(overlay);fireworks();setTimeout(()=>overlay.remove(),1700)
+ }
+ }
+ return
+ }
  const n=values(slip).length
  dock.innerHTML=actionPending?panel('Ждём подтверждения ставки. Если долго нет ответа, попроси ведущего открыть игру.'):n&&tab==='line'?btn('coupon',`${n===1?'Купон':'Экспресс · '+n} &nbsp; × ${factor().toFixed(2)} &nbsp; →`,'','primary'):''
 }
@@ -232,6 +455,8 @@ async function click(a,v){
  const result=await runTransaction(ref(db,'rooms/'+key),r=>r?undefined:initial(),{applyLocally:false})
  check(result.committed,'Повтори создание комнаты');return go(key)
  }
+ if(a==='stake'){selected=+v;paint();return}
+ if(a==='ready'||a==='cash')return sendFlight(a)
  if(a==='tab'){tab=v;paint();scrollTo(0,0);return}
  if(a==='pick'){
  const [key,i]=v.split(':'),pick=+i,m=pub.markets[key]
@@ -252,6 +477,19 @@ async function click(a,v){
  list.forEach((x,i)=>{$('#market').elements['l'+i].value=x.name;$('#market').elements['o'+i].value=(list.length*.9).toFixed(2)})
  return
  }
+ if(a==='launch'){
+ if(confirm('Раскрыть сюрприз и открыть Ракету всем игрокам?'))await mutate(begin)
+ return
+ }
+ if(a==='spectator'){
+ if(!confirm('Изменить состав? Если все участники готовы, сразу начнётся отсчёт.'))return
+ return mutate(r=>{
+ const q=r.public.rocket
+ check(q?.phase==='prep'&&!q.stakes?.[v]&&r.public.players[v],'Состав уже изменился')
+ if(q.out?.[v])delete q.out[v]
+ else{check(Object.keys(q.bank).filter(u=>eligible(q,u)).length>1,'Оставь хотя бы одного игрока');(q.out??={})[v]=true}
+ })
+ }
  if(a==='new'||a==='edit')return editor(v)
  if(a==='settle'){
  const m=pub.markets[v]
@@ -259,7 +497,7 @@ async function click(a,v){
  }
  if(a==='recover')return show('Перенос места',`<form id="recover" data-key="${v}">Вернуть игроку ${esc(whole.joinRequests[v].name)} прежний баланс и ставки. Старое устройство потеряет доступ.${selectPlayers()}<button>Перенести</button></form>`)
  if(a==='bonus')return show('Бонус',`<form id="bonus">${selectPlayers().replace('<select name="person">','<select name="person"><option value="all">Всем</option><option value="'+uid+'">Миша</option>')}<input name="amount" type="number" min="1" max="1000" required value="100"><button>Начислить</button></form>`)
- if(['finish','delete','pause','result'].includes(a)&&!confirm(({finish:'Завершить игру без возможности изменений?',delete:'Удалить событие?',pause:'Остановить приём всех ставок?',result:'Подтвердить расчёт?'})[a]))return
+ if(['finish','delete','pause','result'].includes(a)&&!confirm(({finish:'Зафиксировать результаты «Линии»? После этого менять их нельзя.',delete:'Удалить событие?',pause:'Остановить приём всех ставок?',result:'Подтвердить расчёт?'})[a]))return
  await mutate(r=>{
  const p=r.public,m=p.markets?.[v]
  check(!p.finished,'Игра завершена')
@@ -284,7 +522,7 @@ async function click(a,v){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return
  b.disabled=true
- try{await click(b.dataset.a,b.dataset.v)}catch(err){fail(err)}finally{b.disabled=false}
+ try{await click(b.dataset.a,b.dataset.v)}catch(err){fail(err)}finally{if(b.id==='cash'||b.id==='ready')updateFlight();else b.disabled=false}
 })
 async function submit(f){
  const d=Object.fromEntries(new FormData(f)),key=f.dataset.key
@@ -331,7 +569,7 @@ async function submit(f){
 }
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,b=f.querySelector('button:not([type=button])');if(b.disabled)return
- b.disabled=true;try{await submit(f)}catch(err){fail(err)}finally{b.disabled=false}
+ b.disabled=true;try{await submit(f)}catch(err){fail(err)}finally{if(b.id==='cash'||b.id==='ready')updateFlight();else b.disabled=false}
 })
 const at=path=>ref(db,'rooms/'+code+'/'+path)
 function updatePrivate(x){
@@ -369,6 +607,7 @@ async function boot(){
  if(code&&!auth.currentUser)await signInAnonymously(auth)
  uid=auth.currentUser?.uid;host=uid===HOST
  if(!code)return lobby()
+ if(localStorage.revealedRoom!==code)localStorage.removeItem('revealedRoom')
  localStorage.lineRoom=code;room=at('')
  onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0)
  onValue(ref(db,'.info/connected'),async s=>{

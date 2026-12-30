@@ -55,7 +55,7 @@ a:hover{background:#ffffff12}
 <canvas aria-hidden="true"></canvas>
 <header>MISHKA ✦ APPS</header>
 <h1>С Новым годом!<strong>2027</strong></h1>
-<div class="games"><button type="button" onclick="location.href='./line/'" style="cursor:pointer">Новогодняя линия</button><button type="button" class="rocket" onclick="location.href='./rocket/'">🚀 Ракета</button></div>
+<div class="games"><button type="button" onclick="location.href='./line/'" style="cursor:pointer">Новогодняя линия</button><button type="button" class="rocket" hidden id="secret">🚀 Ракета</button></div>
 <details><summary>Рыболовные инструменты</summary>
 <a href="./lure-tool/">Подбор оснастки для силикона</a>
 <a href="./fish-guide/">Справочник хищных рыб</a>
@@ -63,6 +63,16 @@ a:hover{background:#ffffff12}
 <a href="./lure-catalog/">Каталог приманок</a>
 </details>
 </main>
+<script>
+try{
+ const invite=localStorage.revealedRoom
+ if(invite===localStorage.lineRoom&&/^[A-Z0-9]{6}$/.test(invite)){
+ const link=document.querySelector('#secret')
+ link.hidden=false
+ link.onclick=()=>location.href='./line/#'+invite
+ }
+}catch{}
+</script>
 <script>
 const page=document.querySelector('main'), canvas=document.querySelector('canvas'), screenCtx=canvas.getContext('2d')
 const backdrop=document.createElement('canvas'), motion=matchMedia('(prefers-reduced-motion: reduce)')
