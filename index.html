@@ -18,326 +18,176 @@
 <!-- /Yandex.Metrika counter -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Рыболовные инструменты</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<meta name="theme-color" content="#08132f">
+<title>С Новым годом! · 2027</title>
 <style>
-  :root {
-    --bg:      #0e1014;
-    --surface: #16191f;
-    --surface2: #1c1f27;
-    --border:  #252830;
-    --accent:  #c8a96e;
-    --text:    #d4d8e0;
-    --muted:   #6b7280;
-  }
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'IBM Plex Sans', sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .site-header {
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-    padding: 32px 24px 28px;
-  }
-
-  .header-inner {
-    max-width: 1100px;
-    margin: 0 auto;
-    border-left: 3px solid var(--accent);
-    padding-left: 18px;
-  }
-
-  .site-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 40px;
-    letter-spacing: 4px;
-    color: var(--accent);
-    line-height: 1;
-    margin-bottom: 6px;
-  }
-
-  .site-desc {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-
-  .main {
-    flex: 1;
-    max-width: 1100px;
-    margin: 0 auto;
-    width: 100%;
-    padding: 48px 24px;
-  }
-
-  .section-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--muted);
-    margin-bottom: 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .section-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
-
-  .tools-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
-  }
-
-  .tool-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 28px 24px;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    transition: border-color 0.15s, background 0.15s, transform 0.15s;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .tool-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--card-accent, var(--accent));
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-
-  .tool-card:hover {
-    border-color: var(--card-accent, var(--accent));
-    background: var(--surface2);
-    transform: translateY(-2px);
-  }
-
-  .tool-card:hover::before { opacity: 1; }
-
-  .tool-card-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .tool-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    flex-shrink: 0;
-    background: var(--icon-bg);
-    border: 1px solid var(--icon-border);
-  }
-
-  .tool-tag {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    padding: 3px 8px;
-    border-radius: 3px;
-    background: var(--tag-bg);
-    color: var(--card-accent, var(--accent));
-    border: 1px solid var(--tag-border);
-    white-space: nowrap;
-  }
-
-  .tool-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 22px;
-    letter-spacing: 1.5px;
-    color: #fff;
-    line-height: 1.1;
-  }
-
-  .tool-desc {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.65;
-    flex: 1;
-  }
-
-  .tool-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-  }
-
-  .tool-meta {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    color: var(--muted);
-  }
-
-  .tool-arrow {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    font-size: 14px;
-    transition: all 0.15s;
-    flex-shrink: 0;
-  }
-
-  .tool-card:hover .tool-arrow {
-    border-color: var(--card-accent, var(--accent));
-    color: var(--card-accent, var(--accent));
-  }
-
-  /* Soon cards */
-  .tool-card--soon {
-    opacity: 0.4;
-    pointer-events: none;
-  }
-  .tool-card--soon::before { display: none; }
-
-  .site-footer {
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    padding: 20px 24px;
-    text-align: center;
-  }
-
-  .site-footer p {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  @media (max-width: 600px) {
-    .site-title { font-size: 30px; }
-    .main { padding: 32px 16px; }
-    .tools-grid { grid-template-columns: 1fr; }
-    .tool-card { padding: 20px 16px; }
-  }
-</style>
-</head>
+*{box-sizing:border-box}
+body{margin:0;background:#08132f;color:#fff4db;font-family:Arial,sans-serif}
+main{position:relative;isolation:isolate;min-height:100svh;height:max(100svh,320px);overflow:hidden;user-select:none;text-align:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+header{position:absolute;top:6%;width:100%;font:bold 11px Arial;letter-spacing:4px}
+h1{position:absolute;top:21%;width:100%;font:italic min(9vw,6.6svh) Georgia,"Times New Roman",serif;margin:0;text-shadow:0 2px 20px #ffe2aa44}
+strong{display:block;font:normal min(38vw,26svh)/1 Georgia,"Times New Roman",serif;letter-spacing:-.055em;padding-right:.055em;background:linear-gradient(#fffdf1 22%,#ffdfa1 82%);background-clip:text;-webkit-background-clip:text;color:transparent;font-variant-numeric:lining-nums}
+button{position:absolute;top:61%;transform:translate(-50%,-50%);left:50%;border:1px solid #fff2ca;background:linear-gradient(#ffedbd,#ffce83);color:#18203a;font:bold 17px Arial;opacity:1;padding:17px 36px;border-radius:40px;white-space:nowrap;box-shadow:0 0 36px #ffbd5b44;-webkit-text-fill-color:#18203a}
+details{position:absolute;bottom:max(3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#071530db;border:1px solid #ffffff36;border-radius:24px;color:#e3ecff;font-size:14px;backdrop-filter:blur(14px)}
+summary{cursor:pointer;list-style:none;padding:14px 20px;white-space:nowrap}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(-45deg);margin-left:14px}
+details[open] summary:after{transform:rotate(135deg) translate(-2px,2px)}
+details[open]{width:min(92%,390px);background:#091833f7;max-height:85%;overflow:auto}
+a{display:block;padding:16px 20px;text-align:left;border-top:1px solid #ffffff20;color:white;text-decoration:none}
+a:after{content:"→";float:right;color:#ffd88c}
+a:hover{background:#ffffff12}
+@media(max-aspect-ratio:1/2){h1{top:26%}button{top:58%}}
+@media(max-height:550px){h1{top:15%;font-size:6.8svh}strong{font-size:23svh}button{top:60%;padding:11px 28px}}
+</style></head>
 <body>
-
-<header class="site-header">
-  <div class="header-inner">
-    <div class="site-title">Рыболовные инструменты</div>
-    <div class="site-desc">Практические справочники и конфигураторы для спиннингиста</div>
-  </div>
-</header>
-
-<main class="main">
-
-  <div class="section-label">Доступные инструменты</div>
-
-  <div class="tools-grid">
-
-    <a class="tool-card" href="./lure-tool/"
-       style="--card-accent:#c8a96e;--icon-bg:rgba(200,169,110,0.12);--icon-border:rgba(200,169,110,0.25);--tag-bg:rgba(200,169,110,0.10);--tag-border:rgba(200,169,110,0.22)">
-      <div class="tool-card-top">
-        <div class="tool-icon">🪝</div>
-        <span class="tool-tag">Джиг · Силикон</span>
-      </div>
-      <div class="tool-name">Подбор оснастки для силикона</div>
-      <div class="tool-desc">
-        Конфигуратор и справочник по крючкам, грузам и монтажам для силиконовых приманок.
-        Покрывает размеры 1–5″ и весь диапазон от микроджига до классики.
-      </div>
-      <div class="tool-footer">
-        <span class="tool-meta">28 типов приманок · Decoy · Owner</span>
-        <span class="tool-arrow">→</span>
-      </div>
-    </a>
-
-    <a class="tool-card" href="./fish-guide/"
-       style="--card-accent:#5fa56b;--icon-bg:rgba(95,165,107,0.12);--icon-border:rgba(95,165,107,0.25);--tag-bg:rgba(95,165,107,0.10);--tag-border:rgba(95,165,107,0.22)">
-      <div class="tool-card-top">
-        <div class="tool-icon">🐟</div>
-        <span class="tool-tag">Справочник</span>
-      </div>
-      <div class="tool-name">Справочник хищных рыб</div>
-      <div class="tool-desc">
-        Биология, повадки и тактика ловли на спиннинг по шести видам:
-        щука, окунь, судак, жерех, голавль, сом. Короткая выжимка и развёрнутая база знаний.
-      </div>
-      <div class="tool-footer">
-        <span class="tool-meta">6 видов · IGFA · Сабанеев</span>
-        <span class="tool-arrow">→</span>
-      </div>
-    </a>
-
-    <a class="tool-card" href="./weather-advisor/"
-       style="--card-accent:#5b9bd5;--icon-bg:rgba(91,155,213,0.12);--icon-border:rgba(91,155,213,0.25);--tag-bg:rgba(91,155,213,0.10);--tag-border:rgba(91,155,213,0.22)">
-      <div class="tool-card-top">
-        <div class="tool-icon">🌤</div>
-        <span class="tool-tag">Прогноз · Анализ</span>
-      </div>
-      <div class="tool-name">Погодный советник</div>
-      <div class="tool-desc">
-        Анализирует реальный прогноз погоды и даёт конкретные рекомендации по выбранному виду,
-        времени и методу ловли. Только факторы с научным и практическим подтверждением.
-      </div>
-      <div class="tool-footer">
-        <span class="tool-meta">6 видов · Open-Meteo · 7 дней</span>
-        <span class="tool-arrow">→</span>
-      </div>
-    </a>
-
-    <a class="tool-card" href="./lure-catalog/"
-       style="--card-accent:#4a9d96;--icon-bg:rgba(74,157,150,0.12);--icon-border:rgba(74,157,150,0.25);--tag-bg:rgba(74,157,150,0.10);--tag-border:rgba(74,157,150,0.22)">
-      <div class="tool-card-top">
-        <div class="tool-icon">🧰</div>
-        <span class="tool-tag">Каталог · Советник</span>
-      </div>
-      <div class="tool-name">Каталог приманок</div>
-      <div class="tool-desc">
-        Твои приманки с характеристиками + советник, который по глубине места, дну и течению
-        подбирает, что из своего арсенала закинуть первым.
-      </div>
-      <div class="tool-footer">
-        <span class="tool-meta">6 тестовых записей · реальный список — по мере внесения</span>
-        <span class="tool-arrow">→</span>
-      </div>
-    </a>
-
-  </div>
-
+<main>
+<canvas aria-hidden="true"></canvas>
+<header>MISHKA ✦ APPS</header>
+<h1>С Новым годом!<strong>2027</strong></h1>
+<button disabled>Скоро начнём</button>
+<details><summary>Рыболовные инструменты</summary>
+<a href="./lure-tool/">Подбор оснастки для силикона</a>
+<a href="./fish-guide/">Справочник хищных рыб</a>
+<a href="./weather-advisor/">Погодный советник</a>
+<a href="./lure-catalog/">Каталог приманок</a>
+</details>
 </main>
-
-<footer class="site-footer">
-  <p>Данные обновляются · замечания и предложения приветствуются</p>
-</footer>
-
-</body>
-</html>
+<script>
+const page=document.querySelector('main'), canvas=document.querySelector('canvas'), screenCtx=canvas.getContext('2d')
+const backdrop=document.createElement('canvas'), motion=matchMedia('(prefers-reduced-motion: reduce)')
+let c,w,h,d,seed,snow,stars,lights,bursts=[],frame,last=0,next=0
+const rand=()=> (seed=seed*16807%2147483647)/2147483647
+function dot(x,y,r,color){
+ c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+}
+function glow(x,y,r,color){
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');dot(x,y,r,g)
+}
+function shape(color,...pts){
+ c.fillStyle=color;c.beginPath()
+ for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
+ c.closePath();c.fill()
+}
+function fir(x,y,s,color,ice,lit=false){
+ for(let j=0;j<10;j++){
+  const t=1-j*.091,b=y-s*(1-t),r=s*t*.25
+  const tip=b-s*(.14+.24*t)
+  for(const side of [-1,1]){
+   const edge=x+side*r*(.84+rand()*.32)
+   shape(color,x-side*r*.18,tip,edge,b-r*.17,edge-side*r*.3,b-r*.23,edge-side*r*.17,b,x-side*r*.1,b-r*.27)
+   if(ice)shape(ice,x,tip,edge,b-r*.17,edge-side*r*.45,b-r*.38,x,b-r*.93)
+   if(lit){
+    for(let k=0;k<Math.ceil(r/13);k++)lights.push([x+side*r*rand()*.87,b-r*(.2+rand()*.38),rand()*6])
+   }
+  }
+ }
+}
+function cottage(x,y,s){
+ c.save();c.translate(x,y);c.scale(s,s)
+ glow(0,-18,100,'#ffb87564')
+ c.fillStyle='#372941';c.fillRect(22,-62,9,37)
+ c.fillStyle='#deedff';c.fillRect(20,-64,13,4)
+ shape('#49314a',-40,0,-40,-28,-13,-59,40,-29,40,0)
+ shape('#241f38',12,0,12,-30,40,-29,40,0)
+ shape('#728bc0',-14,-61,18,-61,49,-27,12,-27)
+ shape('#d5e5ff',-48,-26,-14,-65,18,-65,49,-28,14,-32,-14,-56,-43,-23)
+ for(const a of [-29,-10,23]){
+  glow(a+5,-15,21,'#ffac34ab')
+  c.fillStyle='#ffdc84';c.fillRect(a,-22,10,14)
+  c.fillStyle='#874634';c.fillRect(a+4,-22,1,14);c.fillRect(a,-16,10,1)
+ }
+ dot(-14,-36,4,'#ffdf95')
+ c.restore()
+}
+function layout(){
+ seed=2027;w=page.clientWidth;h=page.clientHeight;d=Math.min(devicePixelRatio,2)
+ for(const el of [canvas,backdrop]){el.width=w*d;el.height=h*d;el.getContext('2d').scale(d,d)}
+ c=backdrop.getContext('2d');lights=[];bursts=[]
+ const sky=c.createLinearGradient(0,0,0,h)
+ ;['#050e29','#142758','#38518b','#c08eab','#ffd6ab'].forEach((col,i)=>sky.addColorStop([0,.36,.63,.77,1][i],col))
+ c.fillStyle=sky;c.fillRect(0,0,w,h)
+ glow(.5*w,.76*h,.47*h,'#ffa37844')
+ stars=Array.from({length:Math.floor(w*h/2100)},()=>[rand()*w,rand()*h*.74,rand()**5*2+.45,rand()*6])
+ for(let i=0;i<3;i++){
+  const color=['#53689b','#314d83','#1b3361'][i]
+  for(let x=0;x<w;x+=3){
+   const y=h*(.75+i*.045+.021*Math.sin(x/49+i*3)+.033*Math.sin(x/124+i)-.12*Math.abs(x/w-.5))
+   c.fillStyle=color;c.fillRect(x,y,4,h-y)
+   fir(x,y+3,h*(.003+rand()*.035),color)
+  }
+ }
+ const unit=Math.min(w/440,h/800)
+ for(let i=0;i<12;i++){
+  const x=rand()*w,y=h*(.8+.046*rand())
+  cottage(x,y,unit*(.18+rand()*.29))
+ }
+ for(let x=0;x<w;x++){
+  const y=h*(.844+.013*Math.cos(x/78))
+  c.fillStyle='#96acda';c.fillRect(x,y,2,h-y)
+ }
+ cottage(w*.59,h*.865,unit*1.12)
+ cottage(w*.38,h*.88,unit*.68)
+ for(let x=0;x<w;x++){
+  const y=h*(.902-.09*Math.abs(x/w-.45)+.012*Math.cos(x/92))
+  c.fillStyle='#4d689d';c.fillRect(x,y,2,h-y)
+ }
+ for(const side of [0,1]){
+  const at=f=>w*(side?1-f:f)
+  for(let i=0;i<38;i++)fir(at(rand()*.29),h*(.89+rand()*.1),h*(.04+rand()*.12),'#102447','#405884')
+  fir(at(.19),h*.94,Math.min(w*.38,h*.22),'#0c2042','#506da2')
+  fir(at(.068),h*.98,Math.min(w*.74,h*(side?.29:.34)),'#071733','#354e7d',true)
+  fir(at(.005),h*1.01,h*.19,'#05112a','#263e6b')
+ }
+ const fade=c.createLinearGradient(0,h*.86,0,h);fade.addColorStop(0,'#06122e00');fade.addColorStop(1,'#040c23')
+ c.fillStyle=fade;c.fillRect(0,h*.86,w,h*.14)
+ snow=Array.from({length:Math.min(320,w*h/3200)},()=>[rand()*w,rand()*h,.45+rand()**3*1.85])
+ c=screenCtx;cancelAnimationFrame(frame);last=0;next=0;draw(performance.now())
+}
+function burst(x,y,t){
+ if(bursts.length>6)bursts.shift()
+ bursts.push({x,y,t,points:Array.from({length:72},(_,i)=>{
+ const a=i*2.4,r=Math.min(w*.23,h*.17)*(i%3?.86:.56)*(.84+rand()*.27)
+ return [Math.cos(a)*r,Math.sin(a)*r,rand()]
+ })})
+}
+function draw(t){
+ if(!motion.matches)frame=requestAnimationFrame(draw)
+ if(t-last<32&&last)return
+ last=t;c.drawImage(backdrop,0,0,w,h)
+ for(const [x,y,r,p] of stars){
+  c.globalAlpha=.68+.3*Math.sin(p+t*.002)
+  dot(x,y,r*.54,'#fff6df')
+  if(r>1.55){
+   glow(x,y,8*r,'#ffdea05e')
+   shape('#fff2c6',x,y-r*4,x+r*.55,y-r*.5,x+r*2.6,y,x+r*.55,y+r*.5,x,y+r*4,x-r*.55,y+r*.5,x-r*2.6,y,x-r*.55,y-r*.5)
+  }
+ }
+ for(const [x,y,p] of lights){
+  c.globalAlpha=.75+.24*Math.sin(t*.003+p);glow(x,y,10,'#ffb53bca');dot(x,y,1.55,'#fff0aa')
+ }
+ if(t>=next&&!motion.matches){
+  burst(w*(rand()>.5?.85:.15),h*(.11+rand()*.07),t);next=t+2800
+ }
+ bursts=bursts.filter(b=>t-b.t<1900)
+ for(const b of bursts){
+  const u=(t-b.t)/1900,f=1-(1-u)**4
+  for(const [dx,dy,p] of b.points){
+   c.globalAlpha=(1-u)*(p*.5+.5)
+   const x=b.x+dx*f,y=b.y+dy*f+u*u*62
+   c.strokeStyle=p>.3?'#ffd18d':'#fff6ef';c.beginPath();c.moveTo(x,y);c.lineTo(x-dx*.16*(1-u)**3,y-dy*.16*(1-u)**3-u*4);c.stroke()
+   dot(x,y,1.35,'#ffe9b7')
+  }
+ }
+ for(const [x,y,r] of snow){
+  c.globalAlpha=.32+r*.19;dot(x+Math.sin(t*.00065+y)*13,(y+t*r*.021)%h,r,'white')
+ }
+ c.globalAlpha=1
+}
+page.addEventListener('click',e=>{
+ if(!motion.matches&&!e.target.closest('button,details'))burst(e.clientX,e.clientY-page.getBoundingClientRect().top,performance.now())
+})
+addEventListener('resize',layout);motion.addEventListener('change',layout);layout()
+</script></body></html>
