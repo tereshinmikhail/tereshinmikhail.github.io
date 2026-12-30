@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07152a"><meta name="robots" content="noindex">
+<title>Новогодняя линия · 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07152a;color:#fff9ed;font:16px/1.4 system-ui,sans-serif;--gold:#ffda90;--edge:#ffffff20;--mint:#84ecd3}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 0,#29447888,transparent 58%),radial-gradient(#ffeacf80 1px,transparent 1.5px) 12px 8px/93px 103px,radial-gradient(#fff5 1px,transparent 1px) 0 0/63px 81px;z-index:-1}
+main{width:min(100%,660px);margin:auto;padding:16px 16px 140px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:750;margin:4px 0 18px}a{color:inherit;text-decoration:none}
+.hero{background:radial-gradient(circle at 85% 50%,#39669e,#182f58 62%,#122549);position:relative;overflow:hidden;border:1px solid #ffffff26;border-radius:26px;padding:24px;margin:12px 0 20px}
+.hero:after{content:'✦';position:absolute;right:4%;top:50%;transform:translateY(-53%);font:148px Georgia;color:var(--gold);text-shadow:0 0 34px #ffdaa578;pointer-events:none}
+.hero:before{content:'✧  ✦';white-space:pre;position:absolute;top:8%;right:6%;color:#fff3c9;font:26px Georgia}
+.hero>*{position:relative;z-index:1;max-width:76%}h1{font:italic 42px/1 Georgia,serif;margin:14px 0}h2{font-size:21px;margin:18px 0 10px}h3{font-size:18px;margin:7px 0 14px}p{margin:8px 0}small,.dim,label{font-size:14px;color:#b9c9e2}b,.gold{color:var(--gold)}.mint{color:var(--mint)}.tag{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;color:var(--gold)}
+article,.panel,dialog{background:#10233f;border:1px solid var(--edge);padding:16px;border-radius:20px;margin:12px 0;overflow-wrap:anywhere}
+button,input,select{font:inherit;border:1px solid var(--edge);padding:12px;border-radius:13px;width:100%;min-height:46px;color:inherit;background:#20395c}
+button{cursor:pointer;font-size:15px;font-weight:650;touch-action:manipulation}
+button:hover{border-color:var(--gold)}button:disabled{opacity:.55;cursor:default}
+.primary,.picked{color:#15233a;background:var(--gold)}.picked b{color:inherit}
+input,select{margin:6px 0 12px;background:#081932;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grid button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;overflow-wrap:anywhere;font-size:14px;padding:11px}
+.stack{display:grid;gap:8px}.tiny{width:auto;font-size:13px;padding:7px 11px;min-height:38px}
+nav{position:sticky;top:0;background:#07152af5;padding:9px 0;z-index:3;gap:3px}
+nav button{padding:9px 2px;background:none;border:0;font-size:14px;color:#c5d5ed}
+nav .selected{color:#142543;background:#ffe0a6}
+#dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,660px);padding:12px 16px max(16px,env(safe-area-inset-bottom));z-index:4;background:#091831f5}
+#dock:empty,#note:empty,#net:empty{display:none}
+#note,#net{pointer-events:none;position:fixed;z-index:12;top:9px;left:50%;transform:translateX(-50%);background:var(--gold);color:#15233a;border-radius:12px;padding:12px 18px;width:min(92%,500px);text-align:center;font-weight:650}
+#net{top:auto;bottom:0;background:#862e31;color:white;font-size:13px}
+dialog{background:#112644;color:white;position:fixed;margin:auto;width:min(94%,500px);max-height:88dvh}
+dialog::backdrop{background:#020a19cc}hr{border:none;border-top:1px solid var(--edge);margin:14px 0}summary{cursor:pointer;padding:7px 0;font-weight:650}
+.big{font:bold 39px/1.3 Georgia;color:var(--gold)}.warn{color:#ffc4b6}.score{padding:12px 0;border-bottom:1px solid var(--edge)}
+@media(max-width:365px){main{padding:10px 10px 130px}.grid{grid-template-columns:1fr}nav button{font-size:12px}.hero:after{font-size:100px}}
+</style></head>
+<body><main><header><a href="../">‹ &nbsp; MISHKA ✦ APPS</a><small id="status">2027</small></header>
+<div id="view">Загружаем линию…</div></main><div id="dock"></div><div role="status" id="note"></div><div id="net"></div><dialog id="modal"></dialog>
+<script>setTimeout(()=>{if(!window.started)document.querySelector('#view').textContent='Не удалось загрузить Firebase. Проверь интернет и обнови страницу.'},14000)</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+import {getDatabase,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+const app=initializeApp({
+ apiKey:"AIzaSyDQmRtH24YPkcb_c-vK_uDjKVIXzov2wRM",authDomain:"mishkaapps-d51cc.firebaseapp.com",
+ databaseURL:"https://mishkaapps-d51cc-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"mishkaapps-d51cc",messagingSenderId:"260066096056",appId:"1:260066096056:web:17bf7a3bf8d53415fa554d"
+})
+const auth=getAuth(app),db=getDatabase(app),HOST='96XlzhaF2YdBH9aiCn1KKzIACZq2'
+const $=s=>document.querySelector(s),view=$('#view'),modal=$('#modal'),dock=$('#dock')
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const entries=o=>Object.entries(o||{}),values=o=>Object.values(o||{}),id=()=>crypto.randomUUID()
+const icons=['🐻','🦊','🐧','🎅','🦌','🐼','⛄','🐰']
+const btn=(a,t,v='',cl='')=>`<button type="button" class="${cl}" data-a="${a}" data-v="${esc(v)}">${t}</button>`
+const panel=t=>`<article>${t}</article>`, money=n=>n.toLocaleString('ru-RU')+' 🍊'
+let uid,host,code,room,whole,pub,mine,tab='line',offset=0,connected=false,slip={},busy=false,timer,joined=false,request,prevReceipt,actionPending=false
+const now=()=>Date.now()+offset
+function note(t){clearTimeout(timer);$('#note').textContent=t;timer=setTimeout(()=>$('#note').textContent='',4200)}
+function fail(e){console.error(e.code||e.message);let m=e.code||e.message||''
+ const msg=m.startsWith('auth/')?'Не удалось войти. Проверь способ входа, почту и пароль.':/permission/i.test(m)?'Нет доступа. Проверь код, открыта ли комната и правила Firebase.':e.user?m:'Ошибка соединения. Проверь сеть и обнови страницу.'
+ if(modal.open)$('#feedback').textContent=msg;else note(msg)}
+function check(ok,msg){if(!ok)throw Object.assign(Error(msg),{user:true})}
+function show(title,body){modal.innerHTML=`<div class="row"><h3>${title}</h3>${btn('close','✕','','tiny')}</div>${body}<p class="warn" id="feedback"></p>`;if(!modal.open)modal.showModal()}
+function go(c){localStorage.lineRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
+const hero=`<section class="hero"><div class="tag">Встречаем 2027</div><h1>Новогодняя<br>линия</h1><p>Прогнозы на вечер<br>в кругу друзей</p></section>`
+const rules=`<details class="panel"><summary>Как играть</summary>Стартуешь с 1 000 🍊. Выбери прогноз и поставь от 10 до 200 🍊. Один прогноз на событие. Можно объединить до трёх событий в экспресс. Для выигрыша должны сойтись все исходы. Выплата включает ставку и округляется до ближайшего целого. При возврате коэффициент события становится 1. Побеждает тот, у кого после расчёта больше мандаринов. Это только игровые очки.</details>`
+function lobby(){
+ const last=localStorage.lineRoom||''
+ view.innerHTML=hero+panel(`<div class="stack">${host?btn('create','Создать комнату на 8 человек','','primary'):''}
+ ${/^[A-Z0-9]{6}$/.test(last)?btn('return','Вернуться · '+last,last):''}
+ <form id="enter"><label>Код комнаты<input name="code" maxlength="6" required placeholder="6 символов" autocapitalize="characters" value="${esc(code||'')}"></label><button class="primary">Войти по коду</button></form>
+ ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+rules
+}
+function joinForm(){
+ if(request){view.innerHTML=hero+panel(`<h3>${esc(request.name)}, заявка отправлена</h3>Ждём подтверждения ведущего. Страница обновится сама.`)+btn('exit','Другая комната');return}
+ if($('#join'))return
+ view.innerHTML=hero+panel(`<form id="join"><div class="tag">Комната ${code}</div><label>Как тебя зовут?<input name="name" maxlength="24" autocomplete="given-name" required placeholder="Твоё имя"></label><label>Выбери персонажа<select name="avatar">${icons.map(x=>`<option>${x}</option>`).join('')}</select></label><button class="primary">Присоединиться</button></form>`)+btn('exit','Другой код')+rules
+}
+function market(title,labels,odds,until=0){return {title,labels,odds,until,result:-1,open:true}}
+function initial(){
+ const markets={}
+ for(const [q,a,b] of [
+ ['Что произойдёт раньше после полуночи?','Общее фото','Первый выход на улицу'],
+ ['Кто первым произнесёт тост после боя курантов?','Мужчина','Женщина'],
+ ['Сколько человек выйдет на улицу до 01:00?','0–4 человека','5–8 человек'],
+ ['После полуночи кто-нибудь скажет «в прошлом году» до 00:30?','Да','Нет'],
+ ['Сколько человек будет в кадре на первом групповом фото после полуночи?','2–6 человек','7–8 человек'],
+ ['Включим караоке до 02:00?','Да','Нет'],
+ ['Кто-нибудь из гостей уедет домой до 02:00?','Да','Нет'],
+ ['Сколько человек останется за столом в 02:27?','0–4 человека','5–8 человек']
+ ])markets[id()]=market(q,[a,b],[1.9,1.9])
+ return {public:{registrationOpen:true,markets,started:false,finished:false,players:{[HOST]:{name:'Миша',avatar:'🐻',balance:1000}}},members:{[HOST]:true}}
+}
+function ticket(b,p){
+ let factor=1,pending=false,lost=false,voided=true
+ for(const l of b.legs){
+ const r=p.markets[l.key].result
+ if(r===-2)continue
+ voided=false;factor*=l.odds
+ if(r===-1)pending=true;else if(r!==l.pick)lost=true
+ }
+ return {factor,pay:lost||pending?0:Math.round(b.amount*factor),label:lost?'Не сыграло':pending?'В игре':voided?'Возврат':'Выигрыш'}
+}
+function balances(r){
+ const p=r.public
+ for(const [u,x] of entries(p.players)){
+ x.balance=1000+(x.bonus||0)
+ for(const t of values(r.private?.[u]?.tickets))x.balance+=ticket(t,p).pay-t.amount
+ }
+}
+const open=(m,p)=>p.started&&!p.finished&&m?.open&&m.result===-1&&(!m.until||now()<m.until)
+function accept(r,u,a){
+ const p=r.public,x=p.players[u]
+ if(!x)return
+ const bag=((r.private??={})[u]??={})
+ try{
+ const {amount,legs,nonce}=JSON.parse(a.payload)
+ check(a.type==='bet'&&Number.isInteger(amount)&&amount>=10&&amount<=200&&amount<=x.balance,'Проверь сумму и доступный баланс')
+ check(typeof nonce==='string'&&/^[a-f0-9-]{36}$/.test(nonce)&&!bag.tickets?.[nonce],'Повторная заявка')
+ check(Array.isArray(legs)&&legs.length>=1&&legs.length<=3&&new Set(legs.map(l=>l.key)).size===legs.length,'Проверь купон')
+ const valid=legs.map(({key,pick,odds})=>{
+ const m=p.markets[key]
+ check(typeof key==='string'&&Object.hasOwn(p.markets,key)&&open(m,p)&&a.timestamp>=p.startTime&&(!m.until||a.timestamp<m.until),'Приём уже закрыт')
+ check(Number.isInteger(pick)&&pick>=0&&pick<m.odds.length&&odds===m.odds[pick],'Коэффициент изменился')
+ check(!values(bag.tickets).some(t=>t.legs.some(l=>l.key===key)),'Уже есть прогноз на это событие')
+ return {key,pick,odds}
+ })
+ ;(bag.tickets??={})[nonce]={amount,legs:valid,time:a.timestamp}
+ bag.receipt={text:'Ставка принята · '+money(amount),id:id()}
+ }catch(e){bag.receipt={text:e.user?e.message:'Заявка отклонена',id:id()}}
+}
+async function mutate(fn){
+ check(connected&&host,'Ведущий вне сети')
+ const res=await runTransaction(room,r=>{
+ if(!r)return r
+ balances(r)
+ for(const [u,a] of entries(r.actions))accept(r,u,a)
+ delete r.actions;balances(r);fn(r);balances(r)
+ return r
+ },{applyLocally:false})
+ check(res.committed&&res.snapshot.exists(),'Комната недоступна')
+}
+async function drain(){
+ if(busy||!whole?.actions||!connected)return
+ busy=true
+ try{await mutate(()=>{})}catch(e){fail(e)}finally{busy=false;if(whole?.actions)setTimeout(drain,1000)}
+}
+const used=k=>values(mine?.tickets).some(t=>t.legs.some(l=>l.key===k))
+const when=m=>m.until?' · до '+new Date(m.until).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})+' МСК':''
+const state=m=>m.result===-2?'Возврат':m.result>=0?'Итог · '+esc(m.labels[m.result]):!pub.started?'Скоро':open(m,pub)?'Открыто'+when(m):'Закрыто'
+function line(){
+ return (!pub.started?panel('Ведущий готовит линию. Пока можно посмотреть события.'):pub.finished?panel('Игра завершена. Итоги в рейтинге.'):'' )+
+ entries(pub.markets).sort((a,b)=>Number(open(b[1],pub))-Number(open(a[1],pub))).map(([k,m])=>{
+ const active=open(m,pub)&&!used(k)
+ return panel(`<div class="tag">${state(m)}${used(k)?' • В купоне':''}</div><h3>${esc(m.title)}</h3><div class="grid">${m.labels.map((v,i)=>`<button data-a="pick" data-v="${k}:${i}" class="${slip[k]?.pick===i?'picked':''}" ${active?'':'disabled'}><span>${esc(v)}</span><b>${m.odds[i].toFixed(2)}</b></button>`).join('')}</div>`)
+ }).join('')+rules
+}
+function tickets(){
+ return values(mine?.tickets).sort((a,b)=>b.time-a.time).map(b=>{
+ const t=ticket(b,pub)
+ return panel(`<div class="row"><b>${t.label}</b><small>${money(b.amount)} × ${t.factor.toFixed(2)}</small></div>${b.legs.map(l=>`<p>${esc(pub.markets[l.key].title)}<br><small>${esc(pub.markets[l.key].labels[l.pick])} · ${l.odds.toFixed(2)}</small></p>`).join('')}<hr>${t.label==='В игре'?'Возможная выплата '+money(Math.round(t.factor*b.amount)):'Выплата '+money(t.pay)}`)
+ }).join('')||panel('Пока нет ставок. Выбери исход в разделе «Линия».')
+}
+function rank(){
+ const list=entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance)
+ return panel(`<div class="tag">${pub.finished?'Финал • Победители':'Текущий лидер'}</div><h2>${list.filter(([,x])=>x.balance===list[0][1].balance).map(([,x])=>esc(x.name)).join(', ')} 🏆</h2>${list.map(([u,x])=>`<div class="row score"><span>${1+list.findIndex(([,y])=>y.balance===x.balance)}. ${esc(x.avatar)} ${esc(x.name)} ${u===uid?'· ты':''}</span><b>${money(x.balance)}</b></div>`).join('')}<p class="dim">${pub.finished?'Все события рассчитаны.':'Пока ставки в игре, в таблице показан свободный баланс.'}</p>`)
+}
+function admin(){
+ const requests=entries(whole.joinRequests)
+ return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ ${requests.map(([u,x])=>`<hr><h3>${esc(x.avatar)} ${esc(x.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>${btn('recover','Восстановить место игрока',u,'tiny')}`).join('')}
+ <hr><p class="dim">Держи вкладку открытой. На вкладке «Линия» ты тоже можешь играть. Если свернёшь её, обработка новых заявок может приостановиться. Не закрывай событие позже его начала.</p>
+ <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Игра завершена':btn('pause','Закрыть все события')}
+ ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить игру'):''}</div>`)+
+ entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
+ <small>${values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length} ставок</small>
+ ${pub.finished?'':`<div class="stack">${m.result<0&&m.result!==-2?`<div class="row">${btn('edit','Изменить',k)}${btn('toggle',m.open?'Закрыть':'Открыть',k)}</div>`:''}${pub.started?btn('settle',m.result===-1?'Рассчитать':'Исправить итог',k):btn('delete','Удалить',k)}</div>`}`)).join('')
+}
+function paint(){
+ if(!pub?.players?.[uid])return
+ const x=pub.players[uid],count=entries(whole?.joinRequests).length
+ const tabs={line:'Линия',bets:'Ставки',rank:'Рейтинг'}
+ if(host)tabs.admin='Пульт'+(count?' ('+count+')':'')
+ for(const k in slip)if(used(k)||!open(pub.markets[k],pub)||pub.markets[k].odds[slip[k].pick]!==slip[k].odds)delete slip[k]
+ view.innerHTML=`<div class="row"><small>Комната ${code} · ${values(pub.players).length}/8</small>${btn('exit','В меню','','tiny')}</div><section class="hero"><div class="tag">${esc(x.avatar)} ${esc(x.name)}</div><div class="big">${money(x.balance)}</div><small>${1+values(pub.players).filter(y=>y.balance>x.balance).length} место · Новогодняя линия</small></section>
+ <nav>${entries(tabs).map(([k,v])=>btn('tab',v,k,tab===k?'selected':'')).join('')}</nav>`+
+ ({line,tickets,rank,admin,bets:tickets})[tab]()
+ const n=values(slip).length
+ dock.innerHTML=actionPending?panel('Ждём подтверждения ставки. Если долго нет ответа, попроси ведущего открыть игру.'):n&&tab==='line'?btn('coupon',`${n===1?'Купон':'Экспресс · '+n} &nbsp; × ${factor().toFixed(2)} &nbsp; →`,'','primary'):''
+}
+const factor=()=>values(slip).reduce((a,l)=>a*l.odds,1)
+function coupon(){
+ const legs=values(slip)
+ show(legs.length===1?'Твой прогноз':'Экспресс',`<form id="bet">${legs.map(l=>`<p>${esc(pub.markets[l.key].title)}<br><b>${esc(pub.markets[l.key].labels[l.pick])} · ${l.odds}</b></p>`).join('')}<hr>
+ <label>Сумма от 10 до 200 🍊<input name="amount" type="number" min="10" max="${Math.min(200,pub.players[uid].balance)}" value="${Math.min(100,pub.players[uid].balance)}" required inputmode="numeric"></label>
+ <div class="row">${[10,50,100,200].map(n=>btn('amount',n,n)).join('')}</div><p>Возможная выплата <b id="payout"></b></p><button class="primary">Поставить</button></form><br>${btn('clear','Очистить купон')}`)
+ $('#bet').legs=legs;$('#bet').oninput=()=>$('#payout').textContent=money(Math.round((+$('#bet').amount.value||0)*legs.reduce((a,l)=>a*l.odds,1)));$('#bet').oninput()
+}
+function editor(k){
+ const m=pub.markets[k],fixed=m&&values(whole.private).some(x=>values(x.tickets).some(t=>t.legs.some(l=>l.key===k)))
+ show('Событие',`<form id="market" data-key="${k}"><label>Вопрос<input name="title" maxlength="160" required value="${esc(m?.title)}" ${fixed?'readonly':''}></label>
+ ${!m&&values(pub.players).length>1?btn('fill','Подставить имена игроков','','tiny'):''}
+ <label>Исходы и коэффициенты</label>
+ ${Array.from({length:8},(_,i)=>`<div class="row"><input aria-label="Исход ${i+1}" name="l${i}" maxlength="40" placeholder="Вариант ${i+1}" value="${esc(m?.labels[i])}" ${fixed?'readonly':''}><input aria-label="Коэффициент ${i+1}" style="width:95px" name="o${i}" inputmode="decimal" value="${m?.odds[i]??(!m&&i<2?'1.90':'')}"></div>`).join('')}
+ <label>Закрыть автоматически, местное время устройства (необязательно)<input type="datetime-local" name="until" value="${m?.until?new Date(m.until-new Date(m.until).getTimezoneOffset()*60000).toISOString().slice(0,16):''}"></label>
+ <button class="primary">Сохранить</button></form>`)
+}
+const selectPlayers=()=>`<select name="person">${entries(pub.players).filter(([u])=>u!==uid).map(([u,x])=>`<option value="${u}">${esc(x.name)}</option>`).join('')}</select>`
+function approve(r,u,old){
+ const p=r.public,j=r.joinRequests?.[u]
+ check(j&&!r.members[u]&&!p.finished,'Заявка недоступна')
+ const name=j.name.trim()
+ check(name&&icons.includes(j.avatar),'Некорректное имя или аватар')
+ if(old){
+ check(old!==HOST&&p.players[old],'Нельзя перенести это место')
+ p.players[u]=p.players[old];delete p.players[old];delete r.members[old]
+ if(r.private?.[old]){r.private[u]=r.private[old];delete r.private[old]}
+ }else{
+ check(values(p.players).length<8,'В комнате уже восемь человек')
+ check(!values(p.players).some(x=>x.name.toLowerCase()===name.toLowerCase()),'Такое имя уже занято')
+ p.players[u]={name,avatar:j.avatar,balance:1000}
+ }
+ r.members[u]=true;delete r.joinRequests[u]
+}
+async function click(a,v){
+ if(a==='close')return modal.close()
+ if(a==='exit'){location.href=location.pathname;return}
+ if(a==='return')return go(v)
+ if(a==='logout'){await signOut(auth);return location.reload()}
+ if(a==='login')return show('Вход ведущего',`<form id="login"><label>Электронная почта<input type="email" name="email" autocomplete="username" required></label><label>Пароль<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Войти</button></form>`)
+ if(a==='create'){
+ if(localStorage.lineRoom&&!confirm('Создать новую комнату? Запиши код предыдущей, чтобы вернуться в неё.'))return
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
+ const result=await runTransaction(ref(db,'rooms/'+key),r=>r?undefined:initial(),{applyLocally:false})
+ check(result.committed,'Повтори создание комнаты');return go(key)
+ }
+ if(a==='tab'){tab=v;paint();scrollTo(0,0);return}
+ if(a==='pick'){
+ const [key,i]=v.split(':'),pick=+i,m=pub.markets[key]
+ if(slip[key]?.pick===pick)delete slip[key]
+ else{check(slip[key]||values(slip).length<3,'В экспрессе максимум три события');slip[key]={key,pick,odds:m.odds[pick]}}
+ return paint()
+ }
+ if(a==='coupon')return coupon()
+ if(a==='amount'){$('#bet').amount.value=v;return $('#bet').oninput()}
+ if(a==='clear'){slip={};modal.close();return paint()}
+ if(!host)return
+ if(a==='copy'){
+ try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+code);note('Ссылка скопирована')}
+ catch{show('Приглашение',`<input readonly value="${esc(location.origin+location.pathname+'#'+code)}">`)}return
+ }
+ if(a==='fill'){
+ const list=values(pub.players)
+ list.forEach((x,i)=>{$('#market').elements['l'+i].value=x.name;$('#market').elements['o'+i].value=(list.length*.9).toFixed(2)})
+ return
+ }
+ if(a==='new'||a==='edit')return editor(v)
+ if(a==='settle'){
+ const m=pub.markets[v]
+ return show('Выбери результат',`<h3>${esc(m.title)}</h3><div class="stack">${m.labels.map((x,i)=>btn('result',esc(x),v+':'+i)).join('')}${btn('result','Возврат',v+':-2')}</div>`)
+ }
+ if(a==='recover')return show('Перенос места',`<form id="recover" data-key="${v}">Вернуть игроку ${esc(whole.joinRequests[v].name)} прежний баланс и ставки. Старое устройство потеряет доступ.${selectPlayers()}<button>Перенести</button></form>`)
+ if(a==='bonus')return show('Бонус',`<form id="bonus">${selectPlayers().replace('<select name="person">','<select name="person"><option value="all">Всем</option><option value="'+uid+'">Миша</option>')}<input name="amount" type="number" min="1" max="1000" required value="100"><button>Начислить</button></form>`)
+ if(['finish','delete','pause','result'].includes(a)&&!confirm(({finish:'Завершить игру без возможности изменений?',delete:'Удалить событие?',pause:'Остановить приём всех ставок?',result:'Подтвердить расчёт?'})[a]))return
+ await mutate(r=>{
+ const p=r.public,m=p.markets?.[v]
+ check(!p.finished,'Игра завершена')
+ if(a==='approve')approve(r,v)
+ if(a==='deny'&&r.joinRequests)delete r.joinRequests[v]
+ if(a==='reg')p.registrationOpen=!p.registrationOpen
+ if(a==='start'&&!p.started){p.started=true;p.startTime=serverTimestamp()}
+ if(a==='toggle'&&m?.result===-1){check(m.open||!m.until||m.until>now(),'Для открытия измени время закрытия');m.open=!m.open}
+ if(a==='pause')values(p.markets).forEach(x=>x.open=false)
+ if(a==='delete'&&!p.started){check(values(p.markets).length>1,'Оставь хотя бы одно событие');delete p.markets[v]}
+ if(a==='result'){
+ const [k,i]=v.split(':'),x=p.markets[k]
+ x.open=false;x.result=+i
+ }
+ if(a==='finish'){
+ check(values(p.markets).every(x=>x.result!==-1),'Сначала рассчитай все события или оформи возврат')
+ p.finished=true;p.registrationOpen=false
+ }
+ })
+ modal.close()
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-a]');if(!b||b.disabled)return
+ b.disabled=true
+ try{await click(b.dataset.a,b.dataset.v)}catch(err){fail(err)}finally{b.disabled=false}
+})
+async function submit(f){
+ const d=Object.fromEntries(new FormData(f)),key=f.dataset.key
+ if(f.id==='login'){
+ const s=await signInWithEmailAndPassword(auth,d.email.trim(),d.password)
+ if(s.user.uid!==HOST){await signOut(auth);check(false,'У этого аккаунта нет прав ведущего')}
+ return location.reload()
+ }
+ if(f.id==='enter'){
+ const c=d.code.trim().toUpperCase();check(/^[A-Z0-9]{6}$/.test(c),'Нужно шесть латинских букв или цифр');return go(c)
+ }
+ check(connected,'Нет связи с Firebase')
+ if(f.id==='join'){
+ check(d.name.trim(),'Укажи имя')
+ await set(at('joinRequests/'+uid),{name:d.name.trim(),avatar:d.avatar});return
+ }
+ if(f.id==='bet'){
+ check(!actionPending&&f.legs.length&&JSON.stringify(f.legs)===JSON.stringify(values(slip)),'Купон изменился. Открой его заново')
+ const action={type:'bet',payload:JSON.stringify({legs:f.legs,amount:+d.amount,nonce:id()}),timestamp:serverTimestamp()}
+ await set(at('actions/'+uid),action);slip={};paint()
+ }
+ if(f.id==='bonus')await mutate(r=>{
+ check(!r.public.finished,'Игра завершена')
+ for(const [u,x] of entries(r.public.players))if(d.person==='all'||d.person===u)x.bonus=(x.bonus||0)+Number(d.amount)
+ })
+ if(f.id==='recover'&&d.person&&confirm('Подтвердить перенос места?'))await mutate(r=>approve(r,key,d.person))
+ if(f.id==='market'){
+ const labels=[],odds=[]
+ for(let i=0;i<8;i++){
+ const l=d['l'+i].trim(),o=Number(d['o'+i].replace(',','.'))
+ if(!l)continue
+ check(o>=1&&o<=20,'Коэффициент от 1 до 20');labels.push(l);odds.push(Math.round(o*100)/100)
+ }
+ check(labels.length>=2&&new Set(labels).size===labels.length&&d.title.trim(),'Укажи вопрос и хотя бы два разных исхода')
+ const until=d.until?new Date(d.until).getTime():0,k=key||id()
+ await mutate(r=>{
+ const p=r.public,old=p.markets[k]
+ check(!p.finished&&(!key||old?.result===-1),'Событие недоступно')
+ if(old&&values(r.private).some(x=>values(x.tickets).some(t=>t.legs.some(l=>l.key===k))))check(old.title===d.title.trim()&&JSON.stringify(old.labels)===JSON.stringify(labels),'После ставки можно менять только время и коэффициенты')
+ p.markets[k]={...market(d.title.trim(),labels,odds,until),open:old?.open??true}
+ })
+ }
+ modal.close()
+}
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,b=f.querySelector('button:not([type=button])');if(b.disabled)return
+ b.disabled=true;try{await submit(f)}catch(err){fail(err)}finally{b.disabled=false}
+})
+const at=path=>ref(db,'rooms/'+code+'/'+path)
+function updatePrivate(x){
+ mine=x
+ if(x?.receipt&&prevReceipt!==undefined&&prevReceipt!==x.receipt.id)note(x.receipt.text)
+ prevReceipt=x?.receipt?.id||''
+}
+function kick(){view.innerHTML=panel('Доступ закрыт или место перенесено.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
+function watch(path,fn){onValue(at(path),s=>fn(s.val()),e=>{if(joined)kick();else fail(e)})}
+function attach(){
+ if(host){
+ tab='admin'
+ onValue(room,s=>{
+ whole=s.val()
+ if(!whole){view.innerHTML=panel('Комната не найдена')+btn('exit','В меню');return}
+ pub=whole.public;actionPending=!!whole.actions?.[uid];updatePrivate(whole.private?.[uid]);paint();drain()
+ },fail)
+ }else{
+ watch('members/'+uid,m=>{
+ if(m&&!joined){
+ joined=true;watch('public',x=>{pub=x;paint()})
+ watch('private/'+uid,x=>{updatePrivate(x);paint()})
+ watch('actions/'+uid,x=>{actionPending=!!x;paint()})
+ }else if(!m&&joined)kick()
+ else if(!m)joinForm()
+ })
+ watch('joinRequests/'+uid,x=>{request=x;if(!joined)joinForm()})
+ }
+}
+async function boot(){
+ window.started=true
+ await auth.authStateReady()
+ code=location.hash.slice(1).toUpperCase()
+ if(!/^[A-Z0-9]{6}$/.test(code))code=''
+ if(code&&!auth.currentUser)await signInAnonymously(auth)
+ uid=auth.currentUser?.uid;host=uid===HOST
+ if(!code)return lobby()
+ localStorage.lineRoom=code;room=at('')
+ onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0)
+ onValue(ref(db,'.info/connected'),async s=>{
+ connected=s.val();$('#status').textContent=connected?'● В сети':'○ Подключение'
+ $('#net').textContent=connected?'':'Нет связи с Firebase · подключаемся…'
+ if(connected&&host){drain()}
+ })
+ attach()
+ let prior=''
+ setInterval(()=>{
+ if(!pub)return
+ const active=entries(pub.markets).filter(([,m])=>open(m,pub)).map(([k])=>k).join()
+ if(prior!==active)paint()
+ prior=active
+ },1500)
+}
+boot().catch(e=>{view.innerHTML=panel('Не удалось подключиться.')+btn('exit','В меню');fail(e)})
+</script></body></html>
