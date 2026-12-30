@@ -80,14 +80,21 @@ button{background:#332c54}
 #requests:empty{display:none}
 @media(max-height:610px){header{margin:0 0 6px}#flight{height:185px;min-height:0}#flight .ship{scale:.68}#cash{min-height:50px}#flight .moon{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){*,:before,:after,#fire{animation:none!important;transition:none!important}.spark{display:none}}
-</style></head>
+#flight.counting .readout{top:50%;transform:translateY(-50%)}
+#flight.counting #number{font-size:clamp(84px,15svh,132px);color:var(--gold);line-height:1;text-shadow:0 0 34px #ff8e4a77}
+#flight.counting .ship{opacity:.13}
+#flight.counting #caption{font-size:15px;text-transform:uppercase;letter-spacing:2px}
+#flight.counting #number.pulse{animation:pulse .82s ease-out both}
+@keyframes pulse{from{transform:scale(1.38);opacity:.2}to{transform:scale(1);opacity:1}}
+
+#extras button{margin-top:12px}#board .tiny{font-size:11px;padding:5px}.warn{color:#ffb6a4}</style></head>
 <body><main><header><a href="../">‹ &nbsp; MISHKA ✦ APPS</a><small id="status">2027</small></header>
 <div id="view">Готовим старт…</div></main><div id="dock"></div><div role="status" id="note"></div><div id="net"></div><dialog id="modal"></dialog>
 <script>setTimeout(()=>{if(!window.started)document.querySelector('#view').textContent='Не удалось загрузить Firebase. Проверь интернет и обнови страницу.'},14000)</script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
 import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
-import {getDatabase,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+import {getDatabase,get,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 const app=initializeApp({
  apiKey:"AIzaSyDQmRtH24YPkcb_c-vK_uDjKVIXzov2wRM",authDomain:"mishkaapps-d51cc.firebaseapp.com",
  databaseURL:"https://mishkaapps-d51cc-default-rtdb.europe-west1.firebasedatabase.app",
@@ -108,7 +115,46 @@ function fail(e){console.error(e.code||e.message);let m=e.code||e.message||''
  if(modal.open)$('#feedback').textContent=msg;else note(msg)}
 function check(ok,msg){if(!ok)throw Object.assign(Error(msg),{user:true})}
 function show(title,body){modal.innerHTML=`<div class="row"><h3>${title}</h3>${btn('close','✕','','tiny')}</div>${body}<p class="warn" id="feedback"></p>`;if(!modal.open)modal.showModal()}
-function go(c){localStorage.rocketRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
+const recentKey='mishka.host.'+'rocketRoom'
+const validRoom=c=>/^R[A-Z0-9]{6}$/.test(c)
+function historyCodes(){
+ return [...new Set([localStorage.rocketRoom,...(localStorage[recentKey]||'').split(',')].filter(c=>c&&validRoom(c)))]
+}
+function remember(c){
+ if(!host||!validRoom(c))return
+ const list=[c,...historyCodes().filter(x=>x!==c)].join(',')
+ if(localStorage[recentKey]!==list)localStorage[recentKey]=list
+}
+function forget(c){
+ const list=historyCodes().filter(x=>x!==c)
+ localStorage[recentKey]=list.join(',')
+ if(localStorage.rocketRoom===c)localStorage.removeItem('rocketRoom')
+ if(localStorage.revealedRoom===c)localStorage.removeItem('revealedRoom')
+}
+function historyPanel(){
+ const list=historyCodes()
+ if(!host||!list.length)return ''
+ return panel(`<div class="tag">Мои комнаты на этом устройстве</div>${list.map(c=>`<div class="row score">${btn('return',c,c,'tiny')}${btn('removeRoom','Удалить',c,'tiny warn')}</div>`).join('')}<small>Остальные комнаты можно открыть по коду.</small>`)
+}
+function confirmRemoval(c){
+ check(host&&validRoom(c),'Нет доступа')
+ show('Удалить комнату '+c+'?',`<form id="removeRoom" data-code="${c}"><p>Все участники потеряют доступ. Ставки и результаты этой комнаты будут удалены без возможности восстановления.</p><label>Для подтверждения введи код ${c}<input name="confirmCode" required autocomplete="off" autocapitalize="characters"></label><button class="warn">Удалить навсегда</button></form>`)
+}
+async function deleteRoom(f,d){
+ const c=f.dataset.code
+ check(host&&validRoom(c)&&d.confirmCode.trim().toUpperCase()===c,'Код не совпадает')
+ const target=ref(db,'rooms/'+c)
+ const snap=await get(target)
+ if(snap.exists()){
+ check(snap.child('members/'+HOST).val()===true,'Не удалось подтвердить владельца')
+ await set(target,null)
+ }
+ forget(c);modal.close()
+ if(c===code){location.replace(location.pathname);return}
+ lobby();note(snap.exists()?'Комната удалена':'Комната уже была удалена')
+}
+
+function go(c){remember(c);localStorage.rocketRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
 const space=`<div class="moon"></div>
 <svg aria-hidden="true" class="clouds" viewBox="0 0 400 80" preserveAspectRatio="none"><path fill="#f3aadc" opacity=".66" d="M0 5Q55 0 65 45Q108 25 135 70H245Q272 33 304 42Q332 0 400 20V80H0Z"/><path fill="#ab87e7" d="M0 24Q35 13 54 53Q90 37 108 69Q141 46 165 80H248Q274 50 320 60Q352 19 400 34V80H0Z"/><path fill="#644baa" d="M0 52Q37 45 68 80H306Q336 56 356 64Q385 44 400 50V80H0Z"/></svg>
 <svg class="ship" aria-hidden="true" viewBox="0 0 100 180">
@@ -121,20 +167,20 @@ const space=`<div class="moon"></div>
 <circle cx="50" cy="61" r="17" fill="#58468d"/><circle cx="50" cy="61" r="13" fill="#40d5ef"/><path fill="#eaffff" d="M39 61Q41 49 55 51L42 65Z"/>
 </svg>`
 const hero=`<section class="sky intro">${space}<div><div class="tag">Полёт • 2027</div><h1>Ракета</h1><p>Забери очки<br>до взрыва</p></div></section>`
-const rules=`<details class="panel"><summary>Как играть</summary><p>В каждом из 10 раундов у тебя 100 стартовых очков. Сразу после старта множитель растёт. Нажми «Забрать» один раз, пока ракета летит. Например, ×2,35 принесёт 235 очков.</p><p>Взорвалась раньше — за раунд ноль. Ранее набранные очки сохраняются. Побеждает наибольшая сумма за 10 полётов.</p><p>Результат считается по времени получения нажатия сервером. Из-за задержки сети цифра может отличаться от экрана. Оставайся на странице во время игры.</p></details>`
+const rules=`<details class="panel"><summary>Как играть</summary><p>Перед каждым полётом нажми «Готов». Отсчёт начнётся, когда все подтвердят готовность. В каждом из 10 раундов у тебя 100 стартовых очков. Сразу после старта множитель растёт. Нажми «Забрать» один раз, пока ракета летит. Например, ×2,35 принесёт 235 очков.</p><p>Взорвалась раньше — за раунд ноль. Ранее набранные очки сохраняются. Побеждает наибольшая сумма за 10 полётов.</p><p>Результат считается по времени получения нажатия сервером. Из-за задержки сети цифра может отличаться от экрана. Оставайся на странице во время игры.</p></details>`
 function lobby(){
  const last=localStorage.rocketRoom||''
  view.innerHTML=hero+panel(`<div class="stack">${host?btn('create','Создать комнату','','primary'):''}
  ${/^R[A-Z0-9]{6}$/.test(last)?btn('return','Вернуться · '+last,last):''}
  <form id="enter"><label>Код комнаты<input name="code" maxlength="7" required placeholder="R + 6 символов" autocapitalize="characters" value="${esc(code||'')}"></label><button class="primary">Войти по коду</button></form>
- ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+rules
+ ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+historyPanel()+rules
 }
 function joinForm(){
  if(request){view.innerHTML=hero+panel(`<h3>${esc(request.name)}, заявка отправлена</h3>Ждём подтверждения ведущего. Страница обновится сама.`)+btn('exit','Другая комната');return}
  if($('#join'))return
  view.innerHTML=hero+panel(`<form id="join"><div class="tag">Комната ${code}</div><label>Как тебя зовут?<input name="name" maxlength="24" autocomplete="given-name" required placeholder="Твоё имя"></label><label>Выбери персонажа<select name="avatar">${icons.map(x=>`<option>${x}</option>`).join('')}</select></label><button class="primary">Присоединиться</button></form>`)+btn('exit','Другой код')+rules
 }
-const COUNT=10, LEAD=5000, REST=10000, MAX=18000
+const COUNT=10, LEAD=3500, MAX=18000
 const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
 const factor=n=>'×'+(n/100).toFixed(2).replace('.',',')
 const elapsed=p=>now()-p.stamp-LEAD
@@ -142,17 +188,37 @@ const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Ui
 function initial(){
  return {members:{[HOST]:true},public:{registrationOpen:true,phase:'lobby',round:0,players:{[HOST]:{name:'Миша',avatar:'🐻',score:0}}}}
 }
+function countdown(ms){
+ const flight=$('#flight'),number=$('#number'),sec=Math.ceil(-ms/1000)
+ const counting=ms<0&&sec<=3
+ flight.classList.toggle('counting',counting)
+ if(counting&&number.textContent!==String(sec)){
+ number.classList.remove('pulse')
+ void number.offsetWidth
+ number.classList.add('pulse')
+ }
+ if(!counting)number.classList.remove('pulse')
+}
+
+const waiting=p=>p.phase==='prep'||p.phase==='rest'
+const crew=p=>Object.keys(p.players).filter(u=>!p.out?.[u])
+const pending=p=>crew(p).filter(u=>!p.ready?.[u])
 function launch(r){
  const p=r.public
  p.phase='flight';p.round++;p.stamp=serverTimestamp();p.registrationOpen=false
- delete p.results;delete p.crash;delete r.actions;delete r.joinRequests
+ delete p.ready;delete p.paused;delete p.results;delete p.crash;delete r.actions;delete r.joinRequests
  r.duration=randomFlight()
 }
 function process(r){
  const p=r.public
+ if(waiting(p)){
+ for(const [u,a] of entries(r.actions)){
+ if(r.members[u]&&!p.out?.[u]&&a.type==='ready'&&a.payload===String(p.round+1))(p.ready??={})[u]=true
+ }
+ }
  if(p.phase==='flight'){
  for(const [u,a] of entries(r.actions)){
- if(!r.members[u]||a.type!=='cashout'||a.payload!==String(p.round)||p.results?.[u])continue
+ if(!r.members[u]||p.out?.[u]||a.type!=='cashout'||a.payload!==String(p.round)||p.results?.[u])continue
  const ms=a.timestamp-p.stamp-LEAD
  if(ms>=0&&ms<r.duration){
  const n=points(ms)
@@ -161,7 +227,7 @@ function process(r){
  }
  if(elapsed(p)>=r.duration){
  p.crash=points(r.duration)
- p.phase=p.round===COUNT?'final':'rest'
+ p.phase=p.round===COUNT?'final':'rest';p.paused=true
  p.stamp=serverTimestamp()
  delete r.duration
  }
@@ -173,20 +239,17 @@ async function mutate(fn){
  check(connected&&host,'Нет связи с Firebase')
  await runTransaction(room,r=>{
  if(!r)return r
- process(r);fn(r)
+ process(r);fn(r);if(waiting(r.public)&&crew(r.public).length&&!pending(r.public).length)launch(r)
  return r
  },{applyLocally:false})
 }
 async function tick(){
  if(!connected||!host||busy||!whole||now()<failedUntil)return
  const p=whole.public
- if(!whole.actions&&!(p.phase==='flight'&&elapsed(p)>=whole.duration)&&!(p.phase==='rest'&&!p.paused&&now()-p.stamp>=REST))return
+ if(!whole.actions&&!(p.phase==='flight'&&elapsed(p)>=whole.duration))return
  busy=true
  try{
- await mutate(r=>{
- const q=r.public
- if(q.phase==='rest'&&!q.paused&&typeof q.stamp==='number'&&now()-q.stamp>=REST)launch(r)
- })
+ await mutate(()=>{})
  }catch(e){failedUntil=now()+3000;fail(e)}finally{busy=false}
 }
 function accept(r,u){
@@ -210,12 +273,12 @@ function fireworks(){
 function board(p){
  const list=entries(p.players).sort((a,b)=>b[1].score-a[1].score)
  const end=p.phase==='final'
- return `<div class="tag">${end?'Финал':p.phase==='lobby'?'Экипаж · '+list.length+' / 8':'Игроки · раунд / всего'}</div>
+ return `<div class="tag">${end?'Финал':p.phase==='lobby'?'Экипаж · '+list.length+' / 8':'Игроки · результат'}</div>
  ${end?'<h2>🏆 '+list.filter(([,x])=>x.score===list[0][1].score).map(([,x])=>esc(x.name)).join(', ')+'</h2>':''}
  ${list.map(([u,x])=>{
  const gained=p.results?.[u]
  return `<div class="row"><span class="${u===uid?'me':''}">${p.phase==='lobby'?'':(list.findIndex(([,y])=>y.score===x.score)+1)+'. '}${esc(x.avatar)} ${esc(x.name)}${u===uid?' · ты':''}</span>
- ${p.phase==='lobby'?'':`<span class="result ${gained?'mint':'dim'}">${gained?'+'+gained:p.phase==='flight'?'в игре':'0'}</span><b>${x.score}</b>`}</div>`
+ ${waiting(p)?`<span class="result">${p.out?.[u]?'зритель':p.ready?.[u]?'✓ готов':'…'}</span><b>${x.score}</b>${host&&!p.ready?.[u]?btn('standby',p.out?.[u]?'Вернуть':'В зрители',u,'tiny'):''}`:p.phase==='lobby'?'':`<span class="result ${gained?'mint':'dim'}">${p.out?.[u]?'зритель':gained?'+'+gained:p.phase==='flight'?'в игре':'0'}</span><b>${x.score}</b>`}</div>`
  }).join('')}`
 }
 let lastPhase='',lastRound=0
@@ -225,9 +288,9 @@ function paint(){
  const lobby=p.phase==='lobby',end=p.phase==='final',done=p.phase==='rest'||end
  if(!$('#board')||lastPhase!==p.phase||lastRound!==p.round){
  lastPhase=p.phase;lastRound=p.round
- view.innerHTML=`<div class="row"><span class="tag">Ракета · ${lobby?'комната '+code:'полёт '+p.round+' / '+COUNT}</span>${btn('exit','В меню','','tiny')}</div>
- ${lobby?hero:`<section class="sky ${done?'done':''}" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>`}
- <div id="controls"></div><div id="ticker"></div><div id="requests"></div><article id="board"></article><div id="extras"></div>${lobby?rules:''}`
+ view.innerHTML=`<div class="row"><span class="tag">Ракета · ${lobby?'комната '+code:'полёт '+(p.phase==='prep'?1:p.round)+' / '+COUNT}</span>${btn('exit','В меню','','tiny')}</div>
+ ${lobby||p.phase==='prep'?hero:`<section class="sky ${done?'done':''}" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>`}
+ <div id="controls"></div><div id="ticker"></div><div id="requests"></div><article id="board"></article><div id="extras"></div>${host?btn('removeRoom','Удалить комнату',code,'warn'):''}${lobby?rules:''}`
  if(p.phase==='flight'){
  $('#controls').innerHTML='<button data-a="cash" disabled class="primary" id="cash">Готовься…</button>'
  scrollTo(0,0)
@@ -244,7 +307,10 @@ function paint(){
  $('#ticker').textContent=host?'Оставь вкладку открытой до финала.':'Ждём запуска от ведущего'
  if(host)$('#requests').innerHTML=entries(whole.joinRequests).map(([u,j])=>panel(`<h3>${esc(j.avatar)} ${esc(j.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>`)).join('')
  }
- if(p.phase==='rest'&&host)$('#controls').innerHTML=btn('pause',p.paused?'Продолжить отсчёт':'Пауза перед стартом')
+ if(waiting(p)){
+ $('#controls').innerHTML=p.out?.[uid]?'Ты в зрителях':p.ready?.[uid]?'✓ Готовность подтверждена':btn('ready','Готов · полёт '+(p.round+1),'','primary')
+ $('#ticker').textContent='Готовы '+(crew(p).length-pending(p).length)+' из '+crew(p).length+' · без подтверждения — '+pending(p).map(u=>p.players[u].name).join(', ')
+ }
  if(end){
  $('#ticker').textContent='Все 10 полётов завершены'
  if(host)$('#extras').innerHTML=btn('again','Сыграть ещё раз','','primary')
@@ -254,23 +320,20 @@ function paint(){
 function renderClock(){
  const p=pub
  if(!p||!$("#ticker"))return
- if(p.phase==='rest'){
- const sec=Math.ceil((REST-now()+p.stamp)/1000)
- $('#ticker').textContent=p.paused?'Ведущий поставил игру на паузу':sec>0?'Следующий старт через '+sec+' с':'Ждём ведущего…'
- }
  if(p.phase!=='flight'||!$('#cash'))return
- const ms=elapsed(p),n=points(ms),win=p.results?.[uid],count=values(p.players).length-values(p.results).length
- const cash=$('#cash')
+ const ms=elapsed(p),n=points(ms),win=p.results?.[uid],count=crew(p).length-values(p.results).length
+ const cash=$('#cash');countdown(ms)
  $('#flight').classList.toggle('fly',ms>=0)
- $('#number').textContent=ms<0?Math.ceil(-ms/1000):factor(n)
+ $('#number').textContent=ms< -3000?'✦':ms<0?Math.ceil(-ms/1000):factor(n)
  $('#caption').textContent=ms<0?'До старта':ms>=MAX?'Ждём данные от ведущего':'Ещё в полёте · '+count
- cash.disabled=!connected||sent||submitting||!!win||ms<0||ms>=MAX
- cash.textContent=win?'Забрал +'+win:sent||submitting?'Проверяем…':ms<0?'Готовься…':ms>=MAX?'Ожидание…':'Забрать '+n
+ cash.disabled=!!p.out?.[uid]||!connected||sent||submitting||!!win||ms<0||ms>=MAX
+ cash.textContent=p.out?.[uid]?'Наблюдаешь':win?'Забрал +'+win:sent||submitting?'Проверяем…':ms<0?'Готовься…':ms>=MAX?'Ожидание…':'Забрать '+n
  const recent=entries(p.results).sort((a,b)=>b[1]-a[1])[0]
  $('#ticker').textContent=recent?escName(p.players[recent[0]])+' забирает '+factor(recent[1]):ms<0?'В этом полёте у тебя 100 очков':'Успей до взрыва!'
 }
 const escName=x=>x.avatar+' '+x.name
 async function click(a,v){
+ if(a==='removeRoom')return confirmRemoval(v)
  if(a==='close')return modal.close()
  if(a==='exit'){location.href=location.pathname;return}
  if(a==='return')return go(v)
@@ -286,6 +349,11 @@ async function click(a,v){
  try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+code);note('Ссылка скопирована')}
  catch{show('Приглашение',`<input readonly value="${esc(location.origin+location.pathname+'#'+code)}">`)}return
  }
+ if(a==='ready'){
+ check(connected&&waiting(pub)&&!sent&&!pub.ready?.[uid]&&!pub.out?.[uid],'Подожди подтверждения')
+ await set(at('actions/'+uid),{type:'ready',payload:String(pub.round+1),timestamp:serverTimestamp()})
+ return
+ }
  if(a==='cash'){
  check(pub.phase==='flight'&&elapsed(pub)>=0&&!pub.results?.[uid]&&!sent&&!submitting&&connected,'Сейчас нельзя забрать очки')
  submitting=true;renderClock()
@@ -298,13 +366,17 @@ async function click(a,v){
  check(!entries(whole.joinRequests).length,'Сначала разбери заявки игроков')
  if(!confirm('Закрыть вход и начать игру? В комнате '+values(pub.players).length+' из 8.'))return
  }
+ if(a==='standby'&&!confirm('Изменить состав? Если все готовы, начнётся отсчёт.'))return
  if(a==='again'&&!confirm('Обнулить счёт и вернуться в лобби с теми же игроками?'))return
  await mutate(r=>{
  const p=r.public
  if(a==='approve')accept(r,v)
  if(a==='deny'&&r.joinRequests)delete r.joinRequests[v]
- if(a==='start'&&p.phase==='lobby'&&!entries(r.joinRequests).length)launch(r)
- if(a==='pause'&&p.phase==='rest'){p.paused=!p.paused;if(!p.paused)p.stamp=serverTimestamp()}
+ if(a==='start'&&p.phase==='lobby'&&!entries(r.joinRequests).length){p.registrationOpen=false;p.phase='prep'}
+ if(a==='standby'&&waiting(p)&&!p.ready?.[v]){
+ if(p.out?.[v])delete p.out[v]
+ else{check(crew(p).length>1,'Оставь хотя бы одного игрока');(p.out??={})[v]=true}
+ }
  if(a==='again'&&p.phase==='final'){
  for(const x of values(p.players))x.score=0
  r.public={players:p.players,registrationOpen:true,phase:'lobby',round:0}
@@ -319,6 +391,7 @@ document.addEventListener('click',async e=>{
 })
 async function submit(f){
  const d=Object.fromEntries(new FormData(f))
+ if(f.id==='removeRoom')return deleteRoom(f,d)
  if(f.id==='login'){
  const s=await signInWithEmailAndPassword(auth,d.email.trim(),d.password)
  if(s.user.uid!==HOST){await signOut(auth);check(false,'У этого аккаунта нет прав ведущего')}
@@ -338,14 +411,14 @@ document.addEventListener('submit',async e=>{
  b.disabled=true;try{await submit(f)}catch(err){fail(err)}finally{if(b.id==='cash')renderClock();else b.disabled=false}
 })
 const at=path=>ref(db,'rooms/'+code+'/'+path)
-function kick(){view.innerHTML=panel('Доступ закрыт или место перенесено.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
+function kick(){forget(code);view.innerHTML=panel('Комната удалена или доступ закрыт.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
 function watch(path,fn){onValue(at(path),s=>fn(s.val()),e=>{if(joined)kick();else fail(e)})}
 function attach(){
  if(host){
  onValue(room,s=>{
  whole=s.val()
- if(!whole){view.innerHTML=panel('Комната не найдена')+btn('exit','В меню');return}
- pub=whole.public;sent=!!whole.actions?.[uid];paint();tick()
+ if(!whole){pub=null;dock.innerHTML='';forget(code);modal.close();view.innerHTML=panel('Комната удалена или не найдена')+btn('exit','В меню');return}
+ remember(code);pub=whole.public;sent=!!whole.actions?.[uid];paint();tick()
  },fail)
  }else{
  watch('members/'+uid,m=>{
@@ -368,7 +441,7 @@ async function boot(){
  if(code&&!auth.currentUser)await signInAnonymously(auth)
  uid=auth.currentUser?.uid;host=uid===HOST
  if(!code)return lobby()
- localStorage.rocketRoom=code;room=at('')
+ if(host&&localStorage.rocketRoom)remember(localStorage.rocketRoom);localStorage.rocketRoom=code;room=at('')
  onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0)
  onValue(ref(db,'.info/connected'),async s=>{
  connected=s.val();$('#status').textContent=connected?'● В сети':'○ Подключение'

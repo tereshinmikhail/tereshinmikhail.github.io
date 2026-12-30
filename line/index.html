@@ -88,7 +88,7 @@ dialog::backdrop{background:#020a19cc}hr{border:none;border-top:1px solid var(--
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
 import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
-import {getDatabase,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+import {getDatabase,get,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 const app=initializeApp({
  apiKey:"AIzaSyDQmRtH24YPkcb_c-vK_uDjKVIXzov2wRM",authDomain:"mishkaapps-d51cc.firebaseapp.com",
  databaseURL:"https://mishkaapps-d51cc-default-rtdb.europe-west1.firebasedatabase.app",
@@ -109,7 +109,46 @@ function fail(e){console.error(e.code||e.message);let m=e.code||e.message||''
  if(modal.open)$('#feedback').textContent=msg;else note(msg)}
 function check(ok,msg){if(!ok)throw Object.assign(Error(msg),{user:true})}
 function show(title,body){modal.innerHTML=`<div class="row"><h3>${title}</h3>${btn('close','✕','','tiny')}</div>${body}<p class="warn" id="feedback"></p>`;if(!modal.open)modal.showModal()}
-function go(c){localStorage.lineRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
+const recentKey='mishka.host.'+'lineRoom'
+const validRoom=c=>/^[A-Z0-9]{6}$/.test(c)
+function historyCodes(){
+ return [...new Set([localStorage.lineRoom,...(localStorage[recentKey]||'').split(',')].filter(c=>c&&validRoom(c)))]
+}
+function remember(c){
+ if(!host||!validRoom(c))return
+ const list=[c,...historyCodes().filter(x=>x!==c)].join(',')
+ if(localStorage[recentKey]!==list)localStorage[recentKey]=list
+}
+function forget(c){
+ const list=historyCodes().filter(x=>x!==c)
+ localStorage[recentKey]=list.join(',')
+ if(localStorage.lineRoom===c)localStorage.removeItem('lineRoom')
+ if(localStorage.revealedRoom===c)localStorage.removeItem('revealedRoom')
+}
+function historyPanel(){
+ const list=historyCodes()
+ if(!host||!list.length)return ''
+ return panel(`<div class="tag">Мои комнаты на этом устройстве</div>${list.map(c=>`<div class="row score">${btn('return',c,c,'tiny')}${btn('removeRoom','Удалить',c,'tiny warn')}</div>`).join('')}<small>Остальные комнаты можно открыть по коду.</small>`)
+}
+function confirmRemoval(c){
+ check(host&&validRoom(c),'Нет доступа')
+ show('Удалить комнату '+c+'?',`<form id="removeRoom" data-code="${c}"><p>Все участники потеряют доступ. Ставки и результаты этой комнаты будут удалены без возможности восстановления.</p><label>Для подтверждения введи код ${c}<input name="confirmCode" required autocomplete="off" autocapitalize="characters"></label><button class="warn">Удалить навсегда</button></form>`)
+}
+async function deleteRoom(f,d){
+ const c=f.dataset.code
+ check(host&&validRoom(c)&&d.confirmCode.trim().toUpperCase()===c,'Код не совпадает')
+ const target=ref(db,'rooms/'+c)
+ const snap=await get(target)
+ if(snap.exists()){
+ check(snap.child('members/'+HOST).val()===true,'Не удалось подтвердить владельца')
+ await set(target,null)
+ }
+ forget(c);modal.close()
+ if(c===code){location.replace(location.pathname);return}
+ lobby();note(snap.exists()?'Комната удалена':'Комната уже была удалена')
+}
+
+function go(c){remember(c);localStorage.lineRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
 const hero=`<section class="hero"><div class="tag">Встречаем 2027</div><h1>Новогодняя<br>линия</h1><p>Прогнозы на вечер<br>в кругу друзей</p></section>`
 const rules=`<details class="panel"><summary>Как играть</summary>Стартуешь с 1 000 🍊. Выбери прогноз и поставь от 10 до 200 🍊. Один прогноз на событие. Можно объединить до трёх событий в экспресс. Для выигрыша должны сойтись все исходы. Выплата включает ставку и округляется до ближайшего целого. При возврате коэффициент события становится 1. Побеждает тот, у кого после расчёта больше мандаринов. Это только игровые очки.</details>`
 function lobby(){
@@ -117,7 +156,7 @@ function lobby(){
  view.innerHTML=hero+panel(`<div class="stack">${host?btn('create','Создать комнату на 8 человек','','primary'):''}
  ${/^[A-Z0-9]{6}$/.test(last)?btn('return','Вернуться · '+last,last):''}
  <form id="enter"><label>Код комнаты<input name="code" maxlength="6" required placeholder="6 символов" autocapitalize="characters" value="${esc(code||'')}"></label><button class="primary">Войти по коду</button></form>
- ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+rules
+ ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+historyPanel()+rules
 }
 function joinForm(){
  if(request){view.innerHTML=hero+panel(`<h3>${esc(request.name)}, заявка отправлена</h3>Ждём подтверждения ведущего. Страница обновится сама.`)+btn('exit','Другая комната');return}
@@ -160,10 +199,9 @@ const space=`<div class="moon"></div>
 <path fill="url(#red)" d="M50 4Q37 17 31 34Q50 40 69 34Q63 17 50 4M28 94Q50 98 72 94L69 107H31Z"/>
 <circle cx="50" cy="61" r="17" fill="#58468d"/><circle cx="50" cy="61" r="13" fill="#40d5ef"/><path fill="#eaffff" d="M39 61Q41 49 55 51L42 65Z"/>
 </svg>`
-const COUNT=10, LEAD=5000, REST=10000, MAX=18000
+const COUNT=10, MAX=18000
 const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
 const rfactor=n=>'×'+(n/100).toFixed(2).replace('.',',')
-const elapsed=p=>now()-p.stamp-LEAD
 const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
 function fireworks(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -200,7 +238,7 @@ function readyCheck(r){
 }
 function begin(r){
  const p=r.public
- check(p.finished&&!p.rocket,'Сначала заверши «Линию»')
+ check(!p.rocket,'Ракета уже открыта')
  p.rocket={round:1,phase:'prep',token:id(),bank:Object.fromEntries(Object.keys(p.players).map(u=>[u,START]))}
 }
 function take(r,u,a){
@@ -245,7 +283,7 @@ async function autoFlight(){
 function totals(){
  const q=pub.rocket
  const list=entries(pub.players).map(([u,x])=>({...x,plus:bonus(q,u),total:x.balance+bonus(q,u)})).sort((a,b)=>b.total-a.total)
- return panel(`<div class="tag">Итог двух игр</div><h2>🏆 ${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш в Ракете</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
+ return panel(`<div class="tag">${pub.finished?'Итог двух игр':'Предварительный итог • Линия ещё идёт'}</div><h2>${pub.finished?'🏆 ':'Лидер · '}${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш в Ракете</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
 }
 function rocket(){
  const q=pub.rocket,final=q.phase==='final',prep=q.phase==='prep',last=q.last
@@ -260,7 +298,7 @@ function rocket(){
  ${prep?`<div class="panel"><div class="tag">Готовы ${active.length-pending.length} из ${active.length}</div>
  ${here?stake?`<h3>Ставка ${money(stake)} принята</h3>`:`<h3>Выбери ставку</h3><div class="row" id="amounts">${stakeSizes.map(n=>`<button data-a="stake" data-v="${n}" class="${selected===n?'picked':''}" ${n>usable(q,uid)?'disabled':''}>${n}</button>`).join('')}</div>
  <p class="dim">${q.round<COUNT?'Резерв на остальные полёты — '+money(10*(COUNT-q.round)):'Последний полёт'}</p><button id="ready" class="primary" data-a="ready" ${selected?'':'disabled'}>${selected?'Готов · '+money(selected):'Готов'}</button>`:'<p>Ты наблюдаешь за полётом</p>'}
- <p class="dim">Ждём ${pending.map(u=>esc(pub.players[u].name)).join(', ')||'запуска'}</p></div>${result}
+ <p class="dim">Пока без подтверждения — ${pending.map(u=>esc(pub.players[u].name)).join(', ')||'запуска'}</p></div>${result}
  <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. К «Линии» прибавится только то, что останется сверх 300 🍊. Счёт «Линии» не уменьшится.</details>`:
  `<section class="sky" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>
  <div id="controls"><button id="cash" class="primary" data-a="cash" disabled>Готовься</button></div><div id="ticker"></div>`}
@@ -363,11 +401,11 @@ function rank(){
 }
 function admin(){
  const requests=entries(whole.joinRequests)
- return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${!pub.rocket?btn('launch','🚀 Раскрыть Ракету'):''}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
  ${requests.map(([u,x])=>`<hr><h3>${esc(x.avatar)} ${esc(x.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>${btn('recover','Восстановить место игрока',u,'tiny')}`).join('')}
  <hr><p class="dim">Держи вкладку открытой. На вкладке «Линия» ты тоже можешь играть. Если свернёшь её, обработка новых заявок может приостановиться. Не закрывай событие позже его начала.</p>
- <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?(pub.rocket?'Линия завершена':btn('launch','🚀 Раскрыть Ракету','','primary')):btn('pause','Закрыть все события')}
- ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить игру'):''}</div>`)+
+ <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Линия завершена':btn('pause','Закрыть все события')}
+ ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить Линию'):''}${btn('removeRoom','Удалить комнату',code,'warn')}</div>`)+
  entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
  <small>${values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length} ставок</small>
  ${pub.finished?'':`<div class="stack">${m.result<0&&m.result!==-2?`<div class="row">${btn('edit','Изменить',k)}${btn('toggle',m.open?'Закрыть':'Открыть',k)}</div>`:''}${pub.started?btn('settle',m.result===-1?'Рассчитать':'Исправить итог',k):btn('delete','Удалить',k)}</div>`}`)).join('')
@@ -433,17 +471,25 @@ function approve(r,u,old){
  const name=j.name.trim()
  check(name&&icons.includes(j.avatar),'Некорректное имя или аватар')
  if(old){
+ check(p.rocket?.phase!=='flight','Перенеси место между полётами')
  check(old!==HOST&&p.players[old],'Нельзя перенести это место')
+ if(p.rocket){
+ for(const map of [p.rocket.bank,p.rocket.stakes,p.rocket.wins,p.rocket.out,p.rocket.last?.stakes,p.rocket.last?.wins]){
+ if(map&&Object.hasOwn(map,old)){map[u]=map[old];delete map[old]}
+ }
+ }
  p.players[u]=p.players[old];delete p.players[old];delete r.members[old]
  if(r.private?.[old]){r.private[u]=r.private[old];delete r.private[old]}
  }else{
  check(values(p.players).length<8,'В комнате уже восемь человек')
  check(!values(p.players).some(x=>x.name.toLowerCase()===name.toLowerCase()),'Такое имя уже занято')
  p.players[u]={name,avatar:j.avatar,balance:1000}
+ if(p.rocket)p.rocket.bank[u]=START
  }
  r.members[u]=true;delete r.joinRequests[u]
 }
 async function click(a,v){
+ if(a==='removeRoom')return confirmRemoval(v)
  if(a==='close')return modal.close()
  if(a==='exit'){location.href=location.pathname;return}
  if(a==='return')return go(v)
@@ -478,7 +524,7 @@ async function click(a,v){
  return
  }
  if(a==='launch'){
- if(confirm('Раскрыть сюрприз и открыть Ракету всем игрокам?'))await mutate(begin)
+ if(confirm('Открыть Ракету всем игрокам? Ставки в Линии останутся без изменений.'))await mutate(begin)
  return
  }
  if(a==='spectator'){
@@ -526,6 +572,7 @@ document.addEventListener('click',async e=>{
 })
 async function submit(f){
  const d=Object.fromEntries(new FormData(f)),key=f.dataset.key
+ if(f.id==='removeRoom')return deleteRoom(f,d)
  if(f.id==='login'){
  const s=await signInWithEmailAndPassword(auth,d.email.trim(),d.password)
  if(s.user.uid!==HOST){await signOut(auth);check(false,'У этого аккаунта нет прав ведущего')}
@@ -577,15 +624,15 @@ function updatePrivate(x){
  if(x?.receipt&&prevReceipt!==undefined&&prevReceipt!==x.receipt.id)note(x.receipt.text)
  prevReceipt=x?.receipt?.id||''
 }
-function kick(){view.innerHTML=panel('Доступ закрыт или место перенесено.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
+function kick(){forget(code);view.innerHTML=panel('Комната удалена или доступ закрыт.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
 function watch(path,fn){onValue(at(path),s=>fn(s.val()),e=>{if(joined)kick();else fail(e)})}
 function attach(){
  if(host){
  tab='admin'
  onValue(room,s=>{
  whole=s.val()
- if(!whole){view.innerHTML=panel('Комната не найдена')+btn('exit','В меню');return}
- pub=whole.public;actionPending=!!whole.actions?.[uid];updatePrivate(whole.private?.[uid]);paint();drain()
+ if(!whole){pub=null;dock.innerHTML='';forget(code);modal.close();view.innerHTML=panel('Комната удалена или не найдена')+btn('exit','В меню');return}
+ remember(code);pub=whole.public;actionPending=!!whole.actions?.[uid];updatePrivate(whole.private?.[uid]);paint();drain()
  },fail)
  }else{
  watch('members/'+uid,m=>{
@@ -608,7 +655,7 @@ async function boot(){
  uid=auth.currentUser?.uid;host=uid===HOST
  if(!code)return lobby()
  if(localStorage.revealedRoom!==code)localStorage.removeItem('revealedRoom')
- localStorage.lineRoom=code;room=at('')
+ if(host&&localStorage.lineRoom)remember(localStorage.lineRoom);localStorage.lineRoom=code;room=at('')
  onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0)
  onValue(ref(db,'.info/connected'),async s=>{
  connected=s.val();$('#status').textContent=connected?'● В сети':'○ Подключение'
