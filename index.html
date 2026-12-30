@@ -42,13 +42,20 @@ a:after{content:"→";float:right;color:#ffd88c}
 a:hover{background:#ffffff12}
 @media(max-aspect-ratio:1/2){h1{top:26%}button{top:58%}}
 @media(max-height:550px){h1{top:15%;font-size:6.8svh}strong{font-size:23svh}button{top:60%;padding:11px 28px}}
+
+.games{position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);display:flex;gap:12px;width:min(94%,440px);justify-content:center}
+.games button{position:static;transform:none;padding:15px 23px;font-size:16px;cursor:pointer}
+.games .rocket{background:linear-gradient(125deg,#6126c9,#c13089);color:white;-webkit-text-fill-color:white;border-color:#ffc2ef;box-shadow:0 0 24px #c34aff66}
+@media(max-width:440px){.games{flex-direction:column;max-width:242px;gap:10px;top:61%}.games button{padding:14px 12px}h1{top:18%}}
+@media(max-height:600px){.games{top:62%;gap:6px}.games button{padding:11px 12px;font-size:14px}h1{top:14%}}
+@media(max-height:450px){.games{flex-direction:row;max-width:none}}
 </style></head>
 <body>
 <main>
 <canvas aria-hidden="true"></canvas>
 <header>MISHKA ✦ APPS</header>
 <h1>С Новым годом!<strong>2027</strong></h1>
-<button type="button" onclick="location.href='./line/'" style="cursor:pointer">Войти в игру</button>
+<div class="games"><button type="button" onclick="location.href='./line/'" style="cursor:pointer">Новогодняя линия</button><button type="button" class="rocket" onclick="location.href='./rocket/'">🚀 Ракета</button></div>
 <details><summary>Рыболовные инструменты</summary>
 <a href="./lure-tool/">Подбор оснастки для силикона</a>
 <a href="./fish-guide/">Справочник хищных рыб</a>
@@ -192,3 +199,4 @@ page.addEventListener('click',e=>{
 })
 addEventListener('resize',layout);motion.addEventListener('change',layout);layout()
 </script></body></html>
+

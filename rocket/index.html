@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07152a"><meta name="robots" content="noindex">
+<title>Ракета · 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07152a;color:#fff9ed;font:16px/1.4 system-ui,sans-serif;--gold:#ffda90;--edge:#ffffff20;--mint:#84ecd3}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 0,#29447888,transparent 58%),radial-gradient(#ffeacf80 1px,transparent 1.5px) 12px 8px/93px 103px,radial-gradient(#fff5 1px,transparent 1px) 0 0/63px 81px;z-index:-1}
+main{width:min(100%,660px);margin:auto;padding:16px 16px 140px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:750;margin:4px 0 18px}a{color:inherit;text-decoration:none}
+.hero{background:radial-gradient(circle at 85% 50%,#39669e,#182f58 62%,#122549);position:relative;overflow:hidden;border:1px solid #ffffff26;border-radius:26px;padding:24px;margin:12px 0 20px}
+.hero:after{content:'✦';position:absolute;right:4%;top:50%;transform:translateY(-53%);font:148px Georgia;color:var(--gold);text-shadow:0 0 34px #ffdaa578;pointer-events:none}
+.hero:before{content:'✧  ✦';white-space:pre;position:absolute;top:8%;right:6%;color:#fff3c9;font:26px Georgia}
+.hero>*{position:relative;z-index:1;max-width:76%}h1{font:italic 42px/1 Georgia,serif;margin:14px 0}h2{font-size:21px;margin:18px 0 10px}h3{font-size:18px;margin:7px 0 14px}p{margin:8px 0}small,.dim,label{font-size:14px;color:#b9c9e2}b,.gold{color:var(--gold)}.mint{color:var(--mint)}.tag{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:800;color:var(--gold)}
+article,.panel,dialog{background:#10233f;border:1px solid var(--edge);padding:16px;border-radius:20px;margin:12px 0;overflow-wrap:anywhere}
+button,input,select{font:inherit;border:1px solid var(--edge);padding:12px;border-radius:13px;width:100%;min-height:46px;color:inherit;background:#20395c}
+button{cursor:pointer;font-size:15px;font-weight:650;touch-action:manipulation}
+button:hover{border-color:var(--gold)}button:disabled{opacity:.55;cursor:default}
+.primary,.picked{color:#15233a;background:var(--gold)}.picked b{color:inherit}
+input,select{margin:6px 0 12px;background:#081932;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grid button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;overflow-wrap:anywhere;font-size:14px;padding:11px}
+.stack{display:grid;gap:8px}.tiny{width:auto;font-size:13px;padding:7px 11px;min-height:38px}
+nav{position:sticky;top:0;background:#07152af5;padding:9px 0;z-index:3;gap:3px}
+nav button{padding:9px 2px;background:none;border:0;font-size:14px;color:#c5d5ed}
+nav .selected{color:#142543;background:#ffe0a6}
+#dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,660px);padding:12px 16px max(16px,env(safe-area-inset-bottom));z-index:4;background:#091831f5}
+#dock:empty,#note:empty,#net:empty{display:none}
+#note,#net{pointer-events:none;position:fixed;z-index:12;top:9px;left:50%;transform:translateX(-50%);background:var(--gold);color:#15233a;border-radius:12px;padding:12px 18px;width:min(92%,500px);text-align:center;font-weight:650}
+#net{top:auto;bottom:0;background:#862e31;color:white;font-size:13px}
+dialog{background:#112644;color:white;position:fixed;margin:auto;width:min(94%,500px);max-height:88dvh}
+dialog::backdrop{background:#020a19cc}hr{border:none;border-top:1px solid var(--edge);margin:14px 0}summary{cursor:pointer;padding:7px 0;font-weight:650}
+.big{font:bold 39px/1.3 Georgia;color:var(--gold)}.warn{color:#ffc4b6}.score{padding:12px 0;border-bottom:1px solid var(--edge)}
+@media(max-width:365px){main{padding:10px 10px 130px}.grid{grid-template-columns:1fr}nav button{font-size:12px}.hero:after{font-size:100px}}
+body{background:#0b0b21;--gold:#ffdf91;--mint:#72f9e5}
+body:before{background:radial-gradient(ellipse at 70% 0,#45246588,transparent 58%),radial-gradient(#ffeacf80 1px,transparent 1.5px) 12px 8px/93px 103px,radial-gradient(#fff5 1px,transparent 1px) 0 0/63px 81px}
+main{padding-bottom:32px}header{margin-bottom:12px}
+article,.panel,dialog{background:#1b1935}
+input,select{background:#100f26}
+button{background:#332c54}
+.primary{color:#13132c;background:linear-gradient(110deg,#83f7e0,#51ded7)}
+.sky{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(ellipse at 50% 120%,#f78171,#672e95 43%,#201644 78%);height:clamp(210px,35svh,360px);isolation:isolate;border:1px solid #ffffff24}
+.sky:before,.sky:after{content:'';position:absolute;inset:-240px 0 0;z-index:-1;background:radial-gradient(#fff 1px,transparent 1.6px) 20px 10px/103px 78px,radial-gradient(#fff9 1px,transparent 1.5px) 0 0/51px 117px}
+.sky:after{opacity:.5;transform:rotate(22deg);inset:-200px}
+.sky.fly:before{animation:stars .9s linear infinite}
+@keyframes stars{to{transform:translateY(234px)}}
+.sky .moon{position:absolute;width:64px;height:64px;right:9%;top:12%;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff5b9,#f29268 80%);box-shadow:0 0 32px #ff8a633d;transform:rotate(-26deg);z-index:-1}
+.moon:after{content:'';position:absolute;inset:38% -34%;border:5px solid #fc9ec2;border-top-color:transparent;border-radius:60%}
+.clouds{position:absolute;left:0;bottom:-1px;width:100%;height:28%;z-index:-1}
+.fly .clouds{transition:transform 2s;transform:translateY(100%)}
+.ship{position:absolute;width:82px;height:154px;left:calc(50% - 41px);top:calc(52% - 77px);filter:drop-shadow(0 6px 15px #fd62a088);transform:rotate(20deg);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -7px}}
+.fly .ship{transform:rotate(0) scale(.8);top:calc(65% - 77px);transition:transform .35s}
+.fly #fire{animation:fire .11s alternate infinite;transform-origin:50% 70%}
+@keyframes fire{to{transform:scaleY(1.28)}}
+.fly .moon{transform:translateY(22vh) rotate(-26deg);transition:transform 9s linear}
+.intro .ship{left:66%;width:26%;transform:rotate(32deg)}
+.intro{display:flex;align-items:center;padding:20px;height:245px}
+.intro .moon{width:35px;height:35px;right:29%;top:9%}
+.intro h1{font:900 clamp(32px,10vw,62px)/1 system-ui;letter-spacing:-.06em;margin:10px 0}
+.intro p{font-size:14px}
+#flight{text-align:center;margin-top:10px;height:clamp(212px,36svh,365px)}
+#flight .readout{position:absolute;inset:12px 0 auto;z-index:2;text-shadow:0 3px 20px #23143e}
+#number{font-size:clamp(36px,6svh,60px);font-weight:900;letter-spacing:-.04em;line-height:1.04;font-variant-numeric:tabular-nums}
+#caption{font-size:13px;font-weight:650}
+#flight:not(.fly) .ship{top:calc(68% - 77px);scale:.72}
+#flight.done .ship{display:none}
+#flight.done .readout{top:33%}
+.spark{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px var(--ink);animation:burst 1.8s ease-out both}
+@keyframes burst{to{transform:translate(var(--x),var(--y));opacity:0}}
+#controls{margin:12px 0;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
+#cash{min-height:64px;border-radius:18px;font-size:21px;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:0 6px 28px #09051b88}
+#cash:disabled{background:#302951;color:white;opacity:1}
+#board .row{padding:9px 0;border-bottom:1px solid var(--edge)}
+#board .row:last-child{border:0}
+#board span{min-width:0;overflow-wrap:anywhere}
+#board b{min-width:54px;text-align:right}
+#board .result{margin-left:auto;white-space:nowrap;font-size:14px}
+#board .me{color:var(--mint)}
+#ticker{font-size:14px;text-align:center;min-height:22px}
+#requests:empty{display:none}
+@media(max-height:610px){header{margin:0 0 6px}#flight{height:185px;min-height:0}#flight .ship{scale:.68}#cash{min-height:50px}#flight .moon{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){*,:before,:after,#fire{animation:none!important;transition:none!important}.spark{display:none}}
+</style></head>
+<body><main><header><a href="../">‹ &nbsp; MISHKA ✦ APPS</a><small id="status">2027</small></header>
+<div id="view">Готовим старт…</div></main><div id="dock"></div><div role="status" id="note"></div><div id="net"></div><dialog id="modal"></dialog>
+<script>setTimeout(()=>{if(!window.started)document.querySelector('#view').textContent='Не удалось загрузить Firebase. Проверь интернет и обнови страницу.'},14000)</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+import {getDatabase,ref,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+const app=initializeApp({
+ apiKey:"AIzaSyDQmRtH24YPkcb_c-vK_uDjKVIXzov2wRM",authDomain:"mishkaapps-d51cc.firebaseapp.com",
+ databaseURL:"https://mishkaapps-d51cc-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"mishkaapps-d51cc",messagingSenderId:"260066096056",appId:"1:260066096056:web:17bf7a3bf8d53415fa554d"
+})
+const auth=getAuth(app),db=getDatabase(app),HOST='96XlzhaF2YdBH9aiCn1KKzIACZq2'
+const $=s=>document.querySelector(s),view=$('#view'),modal=$('#modal'),dock=$('#dock')
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const entries=o=>Object.entries(o||{}),values=o=>Object.values(o||{}),id=()=>crypto.randomUUID()
+const icons=['🐻','🦊','🐧','🎅','🦌','🐼','⛄','🐰']
+const btn=(a,t,v='',cl='')=>`<button type="button" class="${cl}" data-a="${a}" data-v="${esc(v)}">${t}</button>`
+const panel=t=>`<article>${t}</article>`, money=n=>n.toLocaleString('ru-RU')+' 🍊'
+let uid,host,code,room,whole,pub,offset=0,connected=false,busy=false,timer,joined=false,request,sent=false
+const now=()=>Date.now()+offset
+function note(t){clearTimeout(timer);$('#note').textContent=t;timer=setTimeout(()=>$('#note').textContent='',4200)}
+function fail(e){console.error(e.code||e.message);let m=e.code||e.message||''
+ const msg=m.startsWith('auth/')?'Не удалось войти. Проверь способ входа, почту и пароль.':/permission/i.test(m)?'Нет доступа. Проверь код, открыта ли комната и правила Firebase.':e.user?m:'Ошибка соединения. Проверь сеть и обнови страницу.'
+ if(modal.open)$('#feedback').textContent=msg;else note(msg)}
+function check(ok,msg){if(!ok)throw Object.assign(Error(msg),{user:true})}
+function show(title,body){modal.innerHTML=`<div class="row"><h3>${title}</h3>${btn('close','✕','','tiny')}</div>${body}<p class="warn" id="feedback"></p>`;if(!modal.open)modal.showModal()}
+function go(c){localStorage.rocketRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
+const space=`<div class="moon"></div>
+<svg aria-hidden="true" class="clouds" viewBox="0 0 400 80" preserveAspectRatio="none"><path fill="#f3aadc" opacity=".66" d="M0 5Q55 0 65 45Q108 25 135 70H245Q272 33 304 42Q332 0 400 20V80H0Z"/><path fill="#ab87e7" d="M0 24Q35 13 54 53Q90 37 108 69Q141 46 165 80H248Q274 50 320 60Q352 19 400 34V80H0Z"/><path fill="#644baa" d="M0 52Q37 45 68 80H306Q336 56 356 64Q385 44 400 50V80H0Z"/></svg>
+<svg class="ship" aria-hidden="true" viewBox="0 0 100 180">
+<defs><linearGradient id="body"><stop stop-color="#b6cbfb"/><stop offset=".45" stop-color="#fffef2"/><stop offset="1" stop-color="#9281d8"/></linearGradient><linearGradient id="red"><stop stop-color="#ff8448"/><stop offset=".6" stop-color="#ff4166"/><stop offset="1" stop-color="#bc215e"/></linearGradient></defs>
+<g id="fire"><path fill="#ff5170" d="M33 115Q32 140 50 172Q68 138 67 115Z"/><path fill="#ffdc72" d="M38 115Q36 132 50 155Q64 132 62 115Z"/><path fill="white" d="M44 115L50 140L56 115Z"/></g>
+<path fill="#453272" d="M34 99H66L70 119H30Z"/>
+<path fill="url(#red)" d="M31 70Q5 81 8 126L39 99H61L92 126Q95 81 69 70Z"/>
+<path fill="url(#body)" d="M50 4Q10 45 31 107H69Q90 45 50 4Z"/>
+<path fill="url(#red)" d="M50 4Q37 17 31 34Q50 40 69 34Q63 17 50 4M28 94Q50 98 72 94L69 107H31Z"/>
+<circle cx="50" cy="61" r="17" fill="#58468d"/><circle cx="50" cy="61" r="13" fill="#40d5ef"/><path fill="#eaffff" d="M39 61Q41 49 55 51L42 65Z"/>
+</svg>`
+const hero=`<section class="sky intro">${space}<div><div class="tag">Полёт • 2027</div><h1>Ракета</h1><p>Забери очки<br>до взрыва</p></div></section>`
+const rules=`<details class="panel"><summary>Как играть</summary><p>В каждом из 10 раундов у тебя 100 стартовых очков. Сразу после старта множитель растёт. Нажми «Забрать» один раз, пока ракета летит. Например, ×2,35 принесёт 235 очков.</p><p>Взорвалась раньше — за раунд ноль. Ранее набранные очки сохраняются. Побеждает наибольшая сумма за 10 полётов.</p><p>Результат считается по времени получения нажатия сервером. Из-за задержки сети цифра может отличаться от экрана. Оставайся на странице во время игры.</p></details>`
+function lobby(){
+ const last=localStorage.rocketRoom||''
+ view.innerHTML=hero+panel(`<div class="stack">${host?btn('create','Создать комнату','','primary'):''}
+ ${/^R[A-Z0-9]{6}$/.test(last)?btn('return','Вернуться · '+last,last):''}
+ <form id="enter"><label>Код комнаты<input name="code" maxlength="7" required placeholder="R + 6 символов" autocapitalize="characters" value="${esc(code||'')}"></label><button class="primary">Войти по коду</button></form>
+ ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+rules
+}
+function joinForm(){
+ if(request){view.innerHTML=hero+panel(`<h3>${esc(request.name)}, заявка отправлена</h3>Ждём подтверждения ведущего. Страница обновится сама.`)+btn('exit','Другая комната');return}
+ if($('#join'))return
+ view.innerHTML=hero+panel(`<form id="join"><div class="tag">Комната ${code}</div><label>Как тебя зовут?<input name="name" maxlength="24" autocomplete="given-name" required placeholder="Твоё имя"></label><label>Выбери персонажа<select name="avatar">${icons.map(x=>`<option>${x}</option>`).join('')}</select></label><button class="primary">Присоединиться</button></form>`)+btn('exit','Другой код')+rules
+}
+const COUNT=10, LEAD=5000, REST=10000, MAX=18000
+const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
+const factor=n=>'×'+(n/100).toFixed(2).replace('.',',')
+const elapsed=p=>now()-p.stamp-LEAD
+const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
+function initial(){
+ return {members:{[HOST]:true},public:{registrationOpen:true,phase:'lobby',round:0,players:{[HOST]:{name:'Миша',avatar:'🐻',score:0}}}}
+}
+function launch(r){
+ const p=r.public
+ p.phase='flight';p.round++;p.stamp=serverTimestamp();p.registrationOpen=false
+ delete p.results;delete p.crash;delete r.actions;delete r.joinRequests
+ r.duration=randomFlight()
+}
+function process(r){
+ const p=r.public
+ if(p.phase==='flight'){
+ for(const [u,a] of entries(r.actions)){
+ if(!r.members[u]||a.type!=='cashout'||a.payload!==String(p.round)||p.results?.[u])continue
+ const ms=a.timestamp-p.stamp-LEAD
+ if(ms>=0&&ms<r.duration){
+ const n=points(ms)
+ ;(p.results??={})[u]=n;p.players[u].score+=n
+ }
+ }
+ if(elapsed(p)>=r.duration){
+ p.crash=points(r.duration)
+ p.phase=p.round===COUNT?'final':'rest'
+ p.stamp=serverTimestamp()
+ delete r.duration
+ }
+ }
+ delete r.actions
+}
+let submitting=false,failedUntil=0
+async function mutate(fn){
+ check(connected&&host,'Нет связи с Firebase')
+ await runTransaction(room,r=>{
+ if(!r)return r
+ process(r);fn(r)
+ return r
+ },{applyLocally:false})
+}
+async function tick(){
+ if(!connected||!host||busy||!whole||now()<failedUntil)return
+ const p=whole.public
+ if(!whole.actions&&!(p.phase==='flight'&&elapsed(p)>=whole.duration)&&!(p.phase==='rest'&&!p.paused&&now()-p.stamp>=REST))return
+ busy=true
+ try{
+ await mutate(r=>{
+ const q=r.public
+ if(q.phase==='rest'&&!q.paused&&typeof q.stamp==='number'&&now()-q.stamp>=REST)launch(r)
+ })
+ }catch(e){failedUntil=now()+3000;fail(e)}finally{busy=false}
+}
+function accept(r,u){
+ const p=r.public,j=r.joinRequests?.[u]
+ check(j&&!r.members[u]&&p.phase==='lobby','Заявка недоступна')
+ check(values(p.players).length<8,'Комната заполнена')
+ const name=j.name.trim()
+ check(name&&icons.includes(j.avatar),'Некорректное имя или аватар')
+ check(!values(p.players).some(x=>x.name.toLowerCase()===name.toLowerCase()),'Такое имя уже занято')
+ p.players[u]={name,avatar:j.avatar,score:0};r.members[u]=true;delete r.joinRequests[u]
+}
+function fireworks(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ for(let i=0;i<62;i++){
+ const a=i*2.4,r=65+Math.random()*160
+ const e=document.createElement('i');e.className='spark'
+ e.style.cssText=`--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;--ink:${['#ffe28a','#8ef4fe','#ff7eb1'][i%3]};animation-delay:${i%4*.045}s`
+ $('#flight').append(e)
+ }
+}
+function board(p){
+ const list=entries(p.players).sort((a,b)=>b[1].score-a[1].score)
+ const end=p.phase==='final'
+ return `<div class="tag">${end?'Финал':p.phase==='lobby'?'Экипаж · '+list.length+' / 8':'Игроки · раунд / всего'}</div>
+ ${end?'<h2>🏆 '+list.filter(([,x])=>x.score===list[0][1].score).map(([,x])=>esc(x.name)).join(', ')+'</h2>':''}
+ ${list.map(([u,x])=>{
+ const gained=p.results?.[u]
+ return `<div class="row"><span class="${u===uid?'me':''}">${p.phase==='lobby'?'':(list.findIndex(([,y])=>y.score===x.score)+1)+'. '}${esc(x.avatar)} ${esc(x.name)}${u===uid?' · ты':''}</span>
+ ${p.phase==='lobby'?'':`<span class="result ${gained?'mint':'dim'}">${gained?'+'+gained:p.phase==='flight'?'в игре':'0'}</span><b>${x.score}</b>`}</div>`
+ }).join('')}`
+}
+let lastPhase='',lastRound=0
+function paint(){
+ const p=pub
+ if(!p?.players?.[uid])return
+ const lobby=p.phase==='lobby',end=p.phase==='final',done=p.phase==='rest'||end
+ if(!$('#board')||lastPhase!==p.phase||lastRound!==p.round){
+ lastPhase=p.phase;lastRound=p.round
+ view.innerHTML=`<div class="row"><span class="tag">Ракета · ${lobby?'комната '+code:'полёт '+p.round+' / '+COUNT}</span>${btn('exit','В меню','','tiny')}</div>
+ ${lobby?hero:`<section class="sky ${done?'done':''}" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>`}
+ <div id="controls"></div><div id="ticker"></div><div id="requests"></div><article id="board"></article><div id="extras"></div>${lobby?rules:''}`
+ if(p.phase==='flight'){
+ $('#controls').innerHTML='<button data-a="cash" disabled class="primary" id="cash">Готовься…</button>'
+ scrollTo(0,0)
+ }
+ if(done){
+ fireworks()
+ $('#number').textContent=factor(p.crash)
+ $('#caption').textContent='Взрыв • '+(p.results?.[uid]?'ты забрал '+p.results[uid]+' очков':'за полёт 0 очков')
+ }
+ }
+ $('#board').innerHTML=board(p)
+ if(lobby){
+ $('#controls').innerHTML=host?`<div class="stack">${btn('copy','Пригласить друзей · '+code)}${btn('start','Начать 10 полётов','','primary')}</div>`:''
+ $('#ticker').textContent=host?'Оставь вкладку открытой до финала.':'Ждём запуска от ведущего'
+ if(host)$('#requests').innerHTML=entries(whole.joinRequests).map(([u,j])=>panel(`<h3>${esc(j.avatar)} ${esc(j.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>`)).join('')
+ }
+ if(p.phase==='rest'&&host)$('#controls').innerHTML=btn('pause',p.paused?'Продолжить отсчёт':'Пауза перед стартом')
+ if(end){
+ $('#ticker').textContent='Все 10 полётов завершены'
+ if(host)$('#extras').innerHTML=btn('again','Сыграть ещё раз','','primary')
+ }
+ renderClock()
+}
+function renderClock(){
+ const p=pub
+ if(!p||!$("#ticker"))return
+ if(p.phase==='rest'){
+ const sec=Math.ceil((REST-now()+p.stamp)/1000)
+ $('#ticker').textContent=p.paused?'Ведущий поставил игру на паузу':sec>0?'Следующий старт через '+sec+' с':'Ждём ведущего…'
+ }
+ if(p.phase!=='flight'||!$('#cash'))return
+ const ms=elapsed(p),n=points(ms),win=p.results?.[uid],count=values(p.players).length-values(p.results).length
+ const cash=$('#cash')
+ $('#flight').classList.toggle('fly',ms>=0)
+ $('#number').textContent=ms<0?Math.ceil(-ms/1000):factor(n)
+ $('#caption').textContent=ms<0?'До старта':ms>=MAX?'Ждём данные от ведущего':'Ещё в полёте · '+count
+ cash.disabled=!connected||sent||submitting||!!win||ms<0||ms>=MAX
+ cash.textContent=win?'Забрал +'+win:sent||submitting?'Проверяем…':ms<0?'Готовься…':ms>=MAX?'Ожидание…':'Забрать '+n
+ const recent=entries(p.results).sort((a,b)=>b[1]-a[1])[0]
+ $('#ticker').textContent=recent?escName(p.players[recent[0]])+' забирает '+factor(recent[1]):ms<0?'В этом полёте у тебя 100 очков':'Успей до взрыва!'
+}
+const escName=x=>x.avatar+' '+x.name
+async function click(a,v){
+ if(a==='close')return modal.close()
+ if(a==='exit'){location.href=location.pathname;return}
+ if(a==='return')return go(v)
+ if(a==='logout'){await signOut(auth);return location.reload()}
+ if(a==='login')return show('Вход ведущего',`<form id="login"><label>Электронная почта<input type="email" name="email" autocomplete="username" required></label><label>Пароль<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Войти</button></form>`)
+ if(a==='create'){
+ if(localStorage.rocketRoom&&!confirm('Создать новую комнату? Запиши код предыдущей, чтобы вернуться в неё.'))return
+ const key='R'+Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
+ const result=await runTransaction(ref(db,'rooms/'+key),r=>r?undefined:initial(),{applyLocally:false})
+ check(result.committed,'Повтори создание комнаты');return go(key)
+ }
+ if(a==='copy'){
+ try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+code);note('Ссылка скопирована')}
+ catch{show('Приглашение',`<input readonly value="${esc(location.origin+location.pathname+'#'+code)}">`)}return
+ }
+ if(a==='cash'){
+ check(pub.phase==='flight'&&elapsed(pub)>=0&&!pub.results?.[uid]&&!sent&&!submitting&&connected,'Сейчас нельзя забрать очки')
+ submitting=true;renderClock()
+ try{await set(at('actions/'+uid),{type:'cashout',payload:String(pub.round),timestamp:serverTimestamp()})}
+ finally{submitting=false;renderClock()}
+ return
+ }
+ if(!host)return
+ if(a==='start'){
+ check(!entries(whole.joinRequests).length,'Сначала разбери заявки игроков')
+ if(!confirm('Закрыть вход и начать игру? В комнате '+values(pub.players).length+' из 8.'))return
+ }
+ if(a==='again'&&!confirm('Обнулить счёт и вернуться в лобби с теми же игроками?'))return
+ await mutate(r=>{
+ const p=r.public
+ if(a==='approve')accept(r,v)
+ if(a==='deny'&&r.joinRequests)delete r.joinRequests[v]
+ if(a==='start'&&p.phase==='lobby'&&!entries(r.joinRequests).length)launch(r)
+ if(a==='pause'&&p.phase==='rest'){p.paused=!p.paused;if(!p.paused)p.stamp=serverTimestamp()}
+ if(a==='again'&&p.phase==='final'){
+ for(const x of values(p.players))x.score=0
+ r.public={players:p.players,registrationOpen:true,phase:'lobby',round:0}
+ }
+ })
+}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-a]');if(!b||b.disabled)return
+ b.disabled=true
+ try{await click(b.dataset.a,b.dataset.v)}catch(err){fail(err)}finally{if(b.id==='cash')renderClock();else b.disabled=false}
+})
+async function submit(f){
+ const d=Object.fromEntries(new FormData(f))
+ if(f.id==='login'){
+ const s=await signInWithEmailAndPassword(auth,d.email.trim(),d.password)
+ if(s.user.uid!==HOST){await signOut(auth);check(false,'У этого аккаунта нет прав ведущего')}
+ return location.reload()
+ }
+ if(f.id==='enter'){
+ const c=d.code.trim().toUpperCase();check(/^R[A-Z0-9]{6}$/.test(c),'Код Ракеты начинается с латинской R, всего 7 символов');return go(c)
+ }
+ check(connected,'Нет связи с Firebase')
+ if(f.id==='join'){
+ check(d.name.trim(),'Укажи имя')
+ await set(at('joinRequests/'+uid),{name:d.name.trim(),avatar:d.avatar});return
+ }
+}
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,b=f.querySelector('button:not([type=button])');if(b.disabled)return
+ b.disabled=true;try{await submit(f)}catch(err){fail(err)}finally{if(b.id==='cash')renderClock();else b.disabled=false}
+})
+const at=path=>ref(db,'rooms/'+code+'/'+path)
+function kick(){view.innerHTML=panel('Доступ закрыт или место перенесено.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
+function watch(path,fn){onValue(at(path),s=>fn(s.val()),e=>{if(joined)kick();else fail(e)})}
+function attach(){
+ if(host){
+ onValue(room,s=>{
+ whole=s.val()
+ if(!whole){view.innerHTML=panel('Комната не найдена')+btn('exit','В меню');return}
+ pub=whole.public;sent=!!whole.actions?.[uid];paint();tick()
+ },fail)
+ }else{
+ watch('members/'+uid,m=>{
+ if(m&&!joined){
+ joined=true;watch('public',x=>{pub=x;paint()})
+ watch('actions/'+uid,x=>{sent=!!x;renderClock()})
+ }else if(!m&&joined)kick()
+ else if(!m)joinForm()
+ })
+ watch('joinRequests/'+uid,x=>{request=x;if(!joined)joinForm()})
+ }
+ setInterval(()=>{tick();renderClock()},50)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderClock()}})
+}
+async function boot(){
+ window.started=true
+ await auth.authStateReady()
+ code=location.hash.slice(1).toUpperCase()
+ if(!/^R[A-Z0-9]{6}$/.test(code))code=''
+ if(code&&!auth.currentUser)await signInAnonymously(auth)
+ uid=auth.currentUser?.uid;host=uid===HOST
+ if(!code)return lobby()
+ localStorage.rocketRoom=code;room=at('')
+ onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0)
+ onValue(ref(db,'.info/connected'),async s=>{
+ connected=s.val();$('#status').textContent=connected?'● В сети':'○ Подключение'
+ $('#net').textContent=connected?'':'Нет связи с Firebase · подключаемся…'
+ if(connected&&host){tick()}
+ })
+ attach()
+}
+boot().catch(e=>{view.innerHTML=panel('Не удалось подключиться.')+btn('exit','В меню');fail(e)})
+</script></body></html>
