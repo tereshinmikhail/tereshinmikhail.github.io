@@ -98,7 +98,8 @@ const auth=getAuth(app),db=getDatabase(app),HOST='96XlzhaF2YdBH9aiCn1KKzIACZq2'
 const $=s=>document.querySelector(s),view=$('#view'),modal=$('#modal'),dock=$('#dock')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const entries=o=>Object.entries(o||{}),values=o=>Object.values(o||{}),id=()=>crypto.randomUUID()
-const icons=['🐻','🦊','🐧','🎅','🦌','🐼','⛄','🐰']
+const CAPACITY=12
+const icons=['🐻','🦊','🐧','🎅','🦌','🐼','⛄','🐰','🐯','🐶','🐱','🦉']
 const btn=(a,t,v='',cl='')=>`<button type="button" class="${cl}" data-a="${a}" data-v="${esc(v)}">${t}</button>`
 const panel=t=>`<article>${t}</article>`, money=n=>n.toLocaleString('ru-RU')+' 🍊'
 let uid,host,code,room,whole,pub,mine,tab='line',offset=0,connected=false,slip={},busy=false,timer,joined=false,request,prevReceipt,actionPending=false
@@ -153,7 +154,7 @@ const hero=`<section class="hero"><div class="tag">Встречаем 2027</div>
 const rules=`<details class="panel"><summary>Как играть</summary>Стартуешь с 1 000 🍊. Выбери прогноз и поставь от 10 до 200 🍊. Один прогноз на событие. Можно объединить до трёх событий в экспресс. Для выигрыша должны сойтись все исходы. Выплата включает ставку и округляется до ближайшего целого. При возврате коэффициент события становится 1. Побеждает тот, у кого после расчёта больше мандаринов. Это только игровые очки.</details>`
 function lobby(){
  const last=localStorage.lineRoom||''
- view.innerHTML=hero+panel(`<div class="stack">${host?btn('create','Создать комнату на 8 человек','','primary'):''}
+ view.innerHTML=hero+panel(`<div class="stack">${host?btn('create',`Создать комнату на ${CAPACITY} человек`,'','primary'):''}
  ${/^[A-Z0-9]{6}$/.test(last)?btn('return','Вернуться · '+last,last):''}
  <form id="enter"><label>Код комнаты<input name="code" maxlength="6" required placeholder="6 символов" autocapitalize="characters" value="${esc(code||'')}"></label><button class="primary">Войти по коду</button></form>
  ${host?btn('logout','Выйти из аккаунта'):btn('login','Я ведущий')}</div>`)+historyPanel()+rules
@@ -169,12 +170,12 @@ function initial(){
  for(const [q,a,b] of [
  ['Что произойдёт раньше после полуночи?','Общее фото','Первый выход на улицу'],
  ['Кто первым произнесёт тост после боя курантов?','Мужчина','Женщина'],
- ['Сколько человек выйдет на улицу до 01:00?','0–4 человека','5–8 человек'],
+ ['Сколько человек выйдет на улицу до 01:00?','0–4 человека','5 и больше'],
  ['После полуночи кто-нибудь скажет «в прошлом году» до 00:30?','Да','Нет'],
- ['Сколько человек будет в кадре на первом групповом фото после полуночи?','2–6 человек','7–8 человек'],
+ ['Сколько человек будет в кадре на первом групповом фото после полуночи?','2–6 человек','7 и больше'],
  ['Включим караоке до 02:00?','Да','Нет'],
  ['Кто-нибудь из гостей уедет домой до 02:00?','Да','Нет'],
- ['Сколько человек останется за столом в 02:27?','0–4 человека','5–8 человек']
+ ['Сколько человек останется за столом в 02:27?','0–4 человека','5 и больше']
  ])markets[id()]=market(q,[a,b],[1.9,1.9])
  return {public:{registrationOpen:true,markets,started:false,finished:false,players:{[HOST]:{name:'Миша',avatar:'🐻',balance:1000}}},members:{[HOST]:true}}
 }
@@ -424,7 +425,12 @@ function rank(){
 }
 function admin(){
  const requests=entries(whole.joinRequests)
- return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${pub.rocket?btn('hideRocket','Скрыть Ракету'):btn('launch','🚀 Раскрыть Ракету')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ return panel(`<div class="tag">Комната · ${values(pub.players).length} / ${CAPACITY}</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${pub.rocket?btn('hideRocket','Скрыть Ракету'):btn('launch','🚀 Раскрыть Ракету')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ <details id="roster" style="margin-top:14px" ${$('#roster')?.open?'open':''}>
+ <summary>Участники · ${values(pub.players).length} из ${CAPACITY}</summary>
+ ${entries(pub.players).map(([u,x])=>`<div class="row score"><span style="overflow-wrap:anywhere">${esc(x.avatar)} ${esc(x.name)}</span>${u===HOST?'<small>Ведущий</small>':btn('expel','Удалить',u,'tiny warn')}</div>`).join('')}
+ </details>
+ ${values(pub.players).length>=CAPACITY?'<p class="dim">Все места заняты. Чтобы принять нового игрока, освободи место.</p>':''}
  ${requests.map(([u,x])=>`<hr><h3>${esc(x.avatar)} ${esc(x.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>${btn('recover','Восстановить место игрока',u,'tiny')}`).join('')}
  <hr><p class="dim">Ставки и полёты обрабатываются в облаке. Закрывай приём ставок до начала события.</p>
  <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Линия завершена':btn('pause','Закрыть все события')}
@@ -453,7 +459,7 @@ function paint(){
  $('#board').replaceWith(t.content.querySelector('#board'));$('#bank').textContent=money(pub.rocket.bank[uid]);updateFlight();return
  }
  view.dataset.roundKey=pub.rocket?.token||''
- view.innerHTML=`<div class="row"><small>Комната ${code} · ${values(pub.players).length}/8</small>${btn('exit','В меню','','tiny')}</div><section class="${tab==='rocket'?'compact':'hero'}"><div class="tag">${esc(x.avatar)} ${esc(x.name)}</div><div class="big">${money(x.balance)}</div><small>${1+values(pub.players).filter(y=>y.balance>x.balance).length} место · Новогодняя линия</small></section>
+ view.innerHTML=`<div class="row"><small>Комната ${code} · ${values(pub.players).length}/${CAPACITY}</small>${btn('exit','В меню','','tiny')}</div><section class="${tab==='rocket'?'compact':'hero'}"><div class="tag">${esc(x.avatar)} ${esc(x.name)}</div><div class="big">${money(x.balance)}</div><small>${1+values(pub.players).filter(y=>y.balance>x.balance).length} место · Новогодняя линия</small></section>
  <nav>${entries(tabs).map(([k,v])=>btn('tab',v,k,tab===k?'selected':'')).join('')}</nav>`+
  ({line,tickets,rank,admin,rocket,bets:tickets})[tab]()
  if(tab==='rocket'){
@@ -488,11 +494,27 @@ function editor(k){
  show('Событие',`<form id="market" data-key="${k}"><label>Вопрос<input name="title" maxlength="160" required value="${esc(m?.title)}" ${fixed?'readonly':''}></label>
  ${!m&&values(pub.players).length>1?btn('fill','Подставить имена игроков','','tiny'):''}
  <label>Исходы и коэффициенты</label>
- ${Array.from({length:8},(_,i)=>`<div class="row"><input aria-label="Исход ${i+1}" name="l${i}" maxlength="40" placeholder="Вариант ${i+1}" value="${esc(m?.labels[i])}" ${fixed?'readonly':''}><input aria-label="Коэффициент ${i+1}" style="width:95px" name="o${i}" inputmode="decimal" value="${m?.odds[i]??(!m&&i<2?'1.90':'')}"></div>`).join('')}
+ ${Array.from({length:CAPACITY},(_,i)=>`<div class="row"><input aria-label="Исход ${i+1}" name="l${i}" maxlength="40" placeholder="Вариант ${i+1}" value="${esc(m?.labels[i])}" ${fixed?'readonly':''}><input aria-label="Коэффициент ${i+1}" style="width:95px" name="o${i}" inputmode="decimal" value="${m?.odds[i]??(!m&&i<2?'1.90':'')}"></div>`).join('')}
  <label>Закрыть автоматически, местное время устройства (необязательно)<input type="datetime-local" name="until" value="${m?.until?new Date(m.until-new Date(m.until).getTimezoneOffset()*60000).toISOString().slice(0,16):''}"></label>
  <button class="primary">Сохранить</button></form>`)
 }
 const selectPlayers=()=>`<select name="person">${entries(pub.players).filter(([u])=>u!==uid).map(([u,x])=>`<option value="${u}">${esc(x.name)}</option>`).join('')}</select>`
+function expel(r,u,name){
+ const p=r.public
+ check(host&&u!==HOST&&r.members?.[u]&&p.players[u]?.name===name,'Состав изменился. Проверь список участников.')
+ delete p.players[u]
+ for(const map of [r.members,r.private,r.joinRequests,r.actions])if(map)delete map[u]
+ for(const q of [p.rocket,r.parkedRocket]){
+  if(!q)continue
+  for(const map of [q.bank,q.carry,q.stakes,q.wins,q.out,q.last?.stakes,q.last?.wins])if(map)delete map[u]
+  // If the only pilot leaves mid-flight, nobody else has a stake to settle.
+  if(q.phase==='flight'&&!entries(q.stakes).length){
+   q.phase='prep';q.token=id()
+   delete q.stamp;delete q.wins;delete q.stakes;delete r.stopAtMs
+  }
+  if(!Object.keys(q.bank).some(id=>eligible(q,id))&&q.out)delete q.out[HOST]
+ }
+}
 function approve(r,u,old){
  const p=r.public,q=p.rocket||r.parkedRocket,j=r.joinRequests?.[u]
  check(j&&!r.members[u]&&!p.finished,'Заявка недоступна')
@@ -509,7 +531,7 @@ function approve(r,u,old){
  p.players[u]=p.players[old];delete p.players[old];delete r.members[old]
  if(r.private?.[old]){r.private[u]=r.private[old];delete r.private[old]}
  }else{
- check(values(p.players).length<8,'В комнате уже восемь человек')
+ check(values(p.players).length<CAPACITY,`В комнате уже ${CAPACITY} человек. Сначала освободи место.`)
  check(!values(p.players).some(x=>x.name.toLowerCase()===name.toLowerCase()),'Такое имя уже занято')
  p.players[u]={name,avatar:j.avatar,balance:1000}
  if(q)q.bank[u]=START
@@ -517,6 +539,14 @@ function approve(r,u,old){
  r.members[u]=true;delete r.joinRequests[u]
 }
 async function click(a,v){
+ if(a==='expel'){
+  const player=pub.players[v]
+  check(host&&v!==HOST&&player,'Удалить можно только участника')
+  if(!confirm('Удалить игрока «'+player.name+'» из комнаты '+code+'? Его ставки, баланс и результаты обеих игр будут удалены. Для возвращения понадобится новая заявка. Если все остальные готовы, начнётся отсчёт.'))return
+  await mutate(r=>expel(r,v,player.name))
+  note(player.name+' больше не в комнате')
+  return
+ }
  if(a==='removeRoom')return confirmRemoval(v)
  if(a==='close')return modal.close()
  if(a==='exit'){location.href=location.pathname;return}
@@ -656,7 +686,7 @@ async function submit(f){
  if(f.id==='recover'&&d.person&&confirm('Подтвердить перенос места?'))await mutate(r=>approve(r,key,d.person))
  if(f.id==='market'){
  const labels=[],odds=[]
- for(let i=0;i<8;i++){
+ for(let i=0;i<CAPACITY;i++){
  const l=d['l'+i].trim(),o=Number(d['o'+i].replace(',','.'))
  if(!l)continue
  check(o>=1&&o<=20,'Коэффициент от 1 до 20');labels.push(l);odds.push(Math.round(o*100)/100)
@@ -682,7 +712,7 @@ function updatePrivate(x){
  if(x?.receipt&&prevReceipt!==undefined&&prevReceipt!==x.receipt.id)note(x.receipt.text)
  prevReceipt=x?.receipt?.id||''
 }
-function kick(){forget(code);view.innerHTML=panel('Комната удалена или доступ закрыт.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
+function kick(){forget(code);clearTimeout(timer);$('#note').textContent='';view.innerHTML=panel('Доступ к комнате закрыт. Чтобы вернуться, отправь новую заявку, если вход открыт.')+btn('exit','В меню');dock.innerHTML='';pub=null;modal.close()}
 function watch(path,fn){onValue(at(path),s=>fn(s.val()),e=>{if(joined)kick();else fail(e)})}
 function attach(){
  if(host){
