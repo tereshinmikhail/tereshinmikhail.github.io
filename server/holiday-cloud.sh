@@ -27,7 +27,7 @@ function ticket(b,p){
 }
 const COUNT=10, MAX=18000
 const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
-const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
+const randomFlight=()=>Math.floor(3000+(MAX-3000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
 const START=300, WINDOW=3500, stakeSizes=[10,25,50,100,200]
 const age=q=>now()-q.stamp-WINDOW
 const eligible=(q,u)=>!q.out?.[u]
@@ -228,6 +228,7 @@ for(let round=1;round<=10;round++){
  }
  assert.equal(p.players.p0.balance,1100)
  assert.equal(q.phase,'flight')
+ assert(r.stopAtMs>=3000&&r.stopAtMs<18000)
  assert.deepEqual(q.stamp,{'.sv':'timestamp'})
  q.stamp=t
  const end=t+WINDOW+r.stopAtMs
