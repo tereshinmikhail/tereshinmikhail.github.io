@@ -73,9 +73,17 @@ function advance(r){
  }
  readyCheck(r)
 }
+const earned=(q,u)=>(q.carry?.[u]||0)+(q.phase==='final'?bonus(q,u):0)
 function balances(r){
  const p=r.public
  for(const [u,x] of entries(p.players)){
+ // Include only the delta so old Line processors also honor credited winnings.
+ const q=p.rocket||r.parkedRocket
+ const credit=q?earned(q,u):0
+ if(credit!==(x.rocketCredit||0)){
+  x.bonus=(x.bonus||0)+credit-(x.rocketCredit||0)
+  x.rocketCredit=credit
+ }
  x.balance=1000+(x.bonus||0)
  for(const t of values(r.private?.[u]?.tickets))x.balance+=ticket(t,p).pay-t.amount
  }
@@ -178,15 +186,15 @@ async function waitFor(name,predicate){
  throw Error('Timeout: '+name)
 }
 async function run(){
- const initial={test:tag,members:{probe:true},public:{players:{probe:{name:'probe',balance:2000,bonus:1000}},
+ const initial={test:tag,members:{probe:true},public:{players:{probe:{name:'probe',balance:1000}},
   started:true,startTime:1,markets:{m:{open:true,result:-1,odds:[2,2]}},
-  rocket:{bank:{probe:300},phase:'prep',round:1,token:tag}}}
+  rocket:{carry:{probe:500},series:2,bank:{probe:300},phase:'prep',round:1,token:tag}}}
  const made=await ref.transaction(r=>r===null?initial:undefined)
  if(!made.committed)throw Error('Test room already exists')
  try{
   const send=(type,data)=>ref.child('actions/probe').set({type,payload:JSON.stringify(data),timestamp:ServerValue.TIMESTAMP})
   await send('bet',{amount:1500,legs:[{key:'m',pick:1,odds:2}],nonce:randomUUID()})
-  await waitFor('Line 1500',r=>!r.actions&&r.public.players.probe.balance===500)
+  await waitFor('Line 1500 with Rocket credit',r=>!r.actions&&r.public.players.probe.balance===0&&r.public.players.probe.rocketCredit===500)
   await send('ready',{amount:10,token:tag})
   await waitFor('Rocket without host',r=>r.public.rocket.round===2&&r.public.rocket.phase==='prep'&&r.public.rocket.bank.probe===290)
  }finally{
@@ -251,6 +259,18 @@ for(let round=1;round<=10;round++){
 }
 assert.equal(q.bank.p1,200)
 assert.equal(q.phase,'final')
+assert.equal(p.players.p0.balance,1100+Math.max(0,q.bank.p0-300))
+const series={phase:'final',bank:{a:500},carry:{a:300}}
+const room={members:{a:true},public:{started:true,startTime:1,players:{a:{balance:1000}},rocket:series,markets:{m:{odds:[2,2],open:true,result:-1}}}}
+room.actions={a:action('bet',{amount:1500,nonce:randomUUID(),legs:[{key:'m',pick:1,odds:2}]})}
+apply(room)
+const player=room.public.players.a
+assert.equal(player.balance,0)
+assert.equal(player.rocketCredit,500)
+room.parkedRocket=series;delete room.public.rocket
+room.public.markets.m.result=1
+room.actions={a:action('ready',{})};apply(room)
+assert.equal(player.balance,3000)
 assert.equal(apply(null),undefined)
 console.log('PASS: 8 players, bets, settlement, duplicate delivery, readiness, 10 rounds, cashout deadlines, stale timers')
 MISHKA_EOF
