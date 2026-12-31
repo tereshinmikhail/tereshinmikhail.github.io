@@ -151,7 +151,7 @@ async function deleteRoom(f,d){
 
 function go(c){remember(c);localStorage.lineRoom=c;history.replaceState(null,'',location.pathname+'#'+c);location.reload()}
 const hero=`<section class="hero"><div class="tag">Встречаем 2027</div><h1>Новогодняя<br>линия</h1><p>Прогнозы на вечер<br>в кругу друзей</p></section>`
-const rules=`<details class="panel"><summary>Как играть</summary>Стартуешь с 1 000 🍊. Выбери прогноз и поставь от 10 до 200 🍊. Один прогноз на событие. Можно объединить до трёх событий в экспресс. Для выигрыша должны сойтись все исходы. Выплата включает ставку и округляется до ближайшего целого. При возврате коэффициент события становится 1. Побеждает тот, у кого после расчёта больше мандаринов. Это только игровые очки.</details>`
+const rules=`<details class="panel"><summary>Как играть</summary>Стартуешь с 1 000 🍊. Выбери прогноз и поставь от 10 до 1 500 🍊. Один прогноз на событие. Можно объединить до трёх событий в экспресс. Для выигрыша должны сойтись все исходы. Выплата включает ставку и округляется до ближайшего целого. При возврате коэффициент события становится 1. Побеждает тот, у кого после расчёта больше мандаринов. Это только игровые очки.</details>`
 function lobby(){
  const last=localStorage.lineRoom||''
  view.innerHTML=hero+panel(`<div class="stack">${host?btn('create',`Создать комнату на ${CAPACITY} человек`,'','primary'):''}
@@ -372,7 +372,7 @@ function accept(r,u,a){
  const bag=((r.private??={})[u]??={})
  try{
  const {amount,legs,nonce}=JSON.parse(a.payload)
- check(a.type==='bet'&&Number.isInteger(amount)&&amount>=10&&amount<=200&&amount<=x.balance,'Проверь сумму и доступный баланс')
+ check(a.type==='bet'&&Number.isInteger(amount)&&amount>=10&&amount<=1500&&amount<=x.balance,'Проверь сумму и доступный баланс')
  check(typeof nonce==='string'&&/^[a-f0-9-]{36}$/.test(nonce)&&!bag.tickets?.[nonce],'Повторная заявка')
  check(Array.isArray(legs)&&legs.length>=1&&legs.length<=3&&new Set(legs.map(l=>l.key)).size===legs.length,'Проверь купон')
  const valid=legs.map(({key,pick,odds})=>{
@@ -517,8 +517,8 @@ const factor=()=>values(slip).reduce((a,l)=>a*l.odds,1)
 function coupon(){
  const legs=values(slip)
  show(legs.length===1?'Твой прогноз':'Экспресс',`<form id="bet">${legs.map(l=>`<p>${esc(pub.markets[l.key].title)}<br><b>${esc(pub.markets[l.key].labels[l.pick])} · ${l.odds}</b></p>`).join('')}<hr>
- <label>Сумма от 10 до 200 🍊<input name="amount" type="number" min="10" max="${Math.min(200,pub.players[uid].balance)}" value="${Math.min(100,pub.players[uid].balance)}" required inputmode="numeric"></label>
- <div class="row">${[10,50,100,200].map(n=>btn('amount',n,n)).join('')}</div><p>Возможная выплата <b id="payout"></b></p><button class="primary">Поставить</button></form><br>${btn('clear','Очистить купон')}`)
+ <label>Сумма от 10 до 1 500 🍊<input name="amount" type="number" min="10" max="${Math.min(1500,pub.players[uid].balance)}" value="${Math.min(100,pub.players[uid].balance)}" required inputmode="numeric"></label>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[10,50,100,200,500,1500].filter(n=>n<=pub.players[uid].balance).map(n=>btn('amount',n,n)).join('')}</div><p>Возможная выплата <b id="payout"></b></p><button class="primary">Поставить</button></form><br>${btn('clear','Очистить купон')}`)
  $('#bet').legs=legs;$('#bet').oninput=()=>$('#payout').textContent=money(Math.round((+$('#bet').amount.value||0)*legs.reduce((a,l)=>a*l.odds,1)));$('#bet').oninput()
 }
 function editor(k){
