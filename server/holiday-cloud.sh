@@ -87,7 +87,7 @@ function accept(r,u,a){
  const bag=((r.private??={})[u]??={})
  try{
  const {amount,legs,nonce}=JSON.parse(a.payload)
- check(a.type==='bet'&&Number.isInteger(amount)&&amount>=10&&amount<=200&&amount<=x.balance,'Проверь сумму и доступный баланс')
+ check(a.type==='bet'&&Number.isInteger(amount)&&amount>=10&&amount<=1500&&amount<=x.balance,'Проверь сумму и доступный баланс')
  check(typeof nonce==='string'&&/^[a-f0-9-]{36}$/.test(nonce)&&!bag.tickets?.[nonce],'Повторная заявка')
  check(Array.isArray(legs)&&legs.length>=1&&legs.length<=3&&new Set(legs.map(l=>l.key)).size===legs.length,'Проверь купон')
  const valid=legs.map(({key,pick,odds})=>{
@@ -178,15 +178,15 @@ async function waitFor(name,predicate){
  throw Error('Timeout: '+name)
 }
 async function run(){
- const initial={test:tag,members:{probe:true},public:{players:{probe:{name:'probe',balance:1000}},
+ const initial={test:tag,members:{probe:true},public:{players:{probe:{name:'probe',balance:2000,bonus:1000}},
   started:true,startTime:1,markets:{m:{open:true,result:-1,odds:[2,2]}},
   rocket:{bank:{probe:300},phase:'prep',round:1,token:tag}}}
  const made=await ref.transaction(r=>r===null?initial:undefined)
  if(!made.committed)throw Error('Test room already exists')
  try{
   const send=(type,data)=>ref.child('actions/probe').set({type,payload:JSON.stringify(data),timestamp:ServerValue.TIMESTAMP})
-  await send('bet',{amount:10,legs:[{key:'m',pick:1,odds:2}],nonce:randomUUID()})
-  await waitFor('Line',r=>!r.actions&&r.public.players.probe.balance===990)
+  await send('bet',{amount:1500,legs:[{key:'m',pick:1,odds:2}],nonce:randomUUID()})
+  await waitFor('Line 1500',r=>!r.actions&&r.public.players.probe.balance===500)
   await send('ready',{amount:10,token:tag})
   await waitFor('Rocket without host',r=>r.public.rocket.round===2&&r.public.rocket.phase==='prep'&&r.public.rocket.bank.probe===290)
  }finally{
@@ -208,6 +208,14 @@ const q={phase:'prep',round:1,token:'a',bank:map(()=>300)}
 const p={started:true,startTime:1,players:map(()=>({balance:1000})),rocket:q,markets:{m:{odds:[2,2],result:-1,open:true,until:t+1}}}
 const r={members:map(()=>true),public:p}
 const action=(type,o,timestamp=t)=>({type,payload:JSON.stringify(o),timestamp})
+for(const [amount,bonus,ok] of [[1500,1000,true],[1501,1000,false],[1001,0,false],[10,0,true],[9,0,false],[201,0,true],[250.5,0,false]]){
+ const test=structuredClone(r)
+ test.public.players.p0.bonus=bonus
+ test.actions={p0:action('bet',{amount,nonce:randomUUID(),legs:[{key:'m',pick:0,odds:2}]})}
+ apply(test)
+ assert.equal(test.public.players.p0.balance,1000+bonus-(ok?amount:0))
+}
+console.log('PASS: Line limit 1500 and available balance')
 r.actions=map(()=>action('bet',{amount:100,nonce:randomUUID(),legs:[{key:'m',pick:0,odds:2}]}))
 const original=structuredClone(r.actions)
 t+=100
