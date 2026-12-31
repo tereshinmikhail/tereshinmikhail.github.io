@@ -236,6 +236,23 @@ function readyCheck(r){
  q.phase='flight';q.stamp=serverTimestamp();r.stopAtMs=randomFlight()
  }
 }
+function newSeries(players,previous){
+ const users=Object.keys(players)
+ const fresh={round:1,phase:'prep',token:id(),bank:Object.fromEntries(users.map(u=>[u,START]))}
+ if(previous){
+  fresh.series=(previous.series||1)+1
+  fresh.carry=Object.fromEntries(users.map(u=>[u,earned(previous,u)]))
+  if(previous.out)fresh.out=previous.out
+ }
+ return fresh
+}
+const earned=(q,u)=>(q.carry?.[u]||0)+(q.phase==='final'?bonus(q,u):0)
+function seriesButtons(q){
+ if(!host||!q)return ''
+ return panel(`<div class="tag">Управление Ракетой · серия ${q.series||1}</div><div class="stack">
+ ${q.phase==='final'?btn('replay','🚀 Ещё раз',q.token,'primary')+'<small>Ещё 10 полётов. Выигрыши прошлых серий сохранятся.</small>':''}
+ ${btn('resetRocket','Полностью обнулить',q.token,'warn')}</div>`)
+}
 function begin(r){
  const p=r.public
  check(!p.rocket,'Ракета уже открыта')
@@ -245,7 +262,7 @@ function begin(r){
   for(const u of Object.keys(p.players))p.rocket.bank[u]??=START
   return
  }
- p.rocket={round:1,phase:'prep',token:id(),bank:Object.fromEntries(Object.keys(p.players).map(u=>[u,START]))}
+ p.rocket=newSeries(p.players)
 }
 function take(r,u,a){
  const p=r.public,q=p.rocket
@@ -288,8 +305,8 @@ async function autoFlight(){
 }
 function totals(){
  const q=pub.rocket
- const list=entries(pub.players).map(([u,x])=>({...x,plus:bonus(q,u),total:x.balance+bonus(q,u)})).sort((a,b)=>b.total-a.total)
- return panel(`<div class="tag">${pub.finished?'Итог двух игр':'Предварительный итог • Линия ещё идёт'}</div><h2>${pub.finished?'🏆 ':'Лидер · '}${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш в Ракете</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
+ const list=entries(pub.players).map(([u,x])=>({...x,plus:earned(q,u),total:x.balance+earned(q,u)})).sort((a,b)=>b.total-a.total)
+ return panel(`<div class="tag">${q.phase!=='final'?'Общий счёт до текущей серии':pub.finished?'Итог двух игр':'Предварительный итог • Линия ещё идёт'}</div><h2>${pub.finished?'🏆 ':'Лидер · '}${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш за все завершённые серии</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
 }
 function rocket(){
  const q=pub.rocket,final=q.phase==='final',prep=q.phase==='prep',last=q.last
@@ -297,18 +314,18 @@ function rocket(){
  const active=Object.keys(q.bank).filter(u=>eligible(q,u))
  const pending=active.filter(u=>!q.stakes?.[u])
  const result=last?`<div class="panel">Полёт ${last.round} · взрыв <b>${rfactor(last.crash)}</b><br><small>${last.stakes?.[uid]?'Ставка '+last.stakes[uid]+' · выплата '+(last.wins?.[uid]?.amount||0)+' 🍊':'Наблюдатель'}</small></div>`:''
- if(final)return `<section class="sky done" id="flight">${space}<div class="readout"><div id="number">+${bonus(q,uid)} 🍊</div><div id="caption">Твой бонус за 10 полётов</div></div></section>${totals()}${result}`
+ if(final)return `<section class="sky done" id="flight">${space}<div class="readout"><div id="number">+${bonus(q,uid)} 🍊</div><div id="caption">Бонус за серию ${q.series||1} · 10 полётов</div></div></section>${q.carry?panel(`Всего за Ракету · <b>+${money(earned(q,uid))}</b>`):''}${totals()}${result}${seriesButtons(q)}`
  if(selectedToken!==q.token){selected=0;selectedToken=q.token}
- return `<div class="row"><b>Полёт ${q.round} / 10</b><span>Банк · <span id="bank">${money(q.bank[uid])}</span></span></div>
- ${prep&&q.round===1?`<section class="sky intro" style="height:160px;margin-top:8px">${space}<div><div class="tag">Сюрприз!</div><h1>Ракета</h1><p>Шанс отыграться</p></div></section>`:''}
+ return `${q.carry?`<div class="tag">Серия ${q.series} · уже выиграно +${money(q.carry[uid]||0)}</div>`:''}<div class="row"><b>Полёт ${q.round} / 10</b><span>Банк · <span id="bank">${money(q.bank[uid])}</span></span></div>
+ ${prep&&q.round===1&&!q.carry?`<section class="sky intro" style="height:160px;margin-top:8px">${space}<div><div class="tag">Сюрприз!</div><h1>Ракета</h1><p>Шанс отыграться</p></div></section>`:''}
  ${prep?`<div class="panel"><div class="tag">Готовы ${active.length-pending.length} из ${active.length}</div>
  ${here?stake?`<h3>Ставка ${money(stake)} принята</h3>`:`<h3>Выбери ставку</h3><div class="row" id="amounts">${stakeSizes.map(n=>`<button data-a="stake" data-v="${n}" class="${selected===n?'picked':''}" ${n>usable(q,uid)?'disabled':''}>${n}</button>`).join('')}</div>
  <p class="dim">${q.round<COUNT?'Резерв на остальные полёты — '+money(10*(COUNT-q.round)):'Последний полёт'}</p><button id="ready" class="primary" data-a="ready" ${selected?'':'disabled'}>${selected?'Готов · '+money(selected):'Готов'}</button>`:'<p>Ты наблюдаешь за полётом</p>'}
  <p class="dim">Пока без подтверждения — ${pending.map(u=>esc(pub.players[u].name)).join(', ')||'запуска'}</p></div>${result}
- <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. К «Линии» прибавится только то, что останется сверх 300 🍊. Счёт «Линии» не уменьшится.</details>`:
+ <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. После каждой серии к общему счёту прибавится остаток сверх 300 🍊. Счёт «Линии» не уменьшится.</details>`:
  `<section class="sky" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>
  <div id="controls"><button id="cash" class="primary" data-a="cash" disabled>Готовься</button></div><div id="ticker"></div>`}
- <article id="board"><div class="tag">Экипаж · банк</div>${entries(pub.players).sort(([a],[b])=>q.bank[b]-q.bank[a]).map(([u,x])=>`<div class="row"><span>${esc(x.avatar)} ${esc(x.name)}</span><span class="result">${q.out?.[u]?'зритель':q.wins?.[u]?rfactor(q.wins[u].at):q.stakes?.[u]?prep?'готов':'летит':'думает'}</span><b>${q.bank[u]}</b>${host&&prep&&!q.stakes?.[u]?btn('spectator',q.out?.[u]?'Вернуть':'В зрители',u,'tiny'):''}</div>`).join('')}</article>`
+ <article id="board"><div class="tag">Экипаж · банк</div>${entries(pub.players).sort(([a],[b])=>q.bank[b]-q.bank[a]).map(([u,x])=>`<div class="row"><span>${esc(x.avatar)} ${esc(x.name)}</span><span class="result">${q.out?.[u]?'зритель':q.wins?.[u]?rfactor(q.wins[u].at):q.stakes?.[u]?prep?'готов':'летит':'думает'}</span><b>${q.bank[u]}</b>${host&&prep&&!q.stakes?.[u]?btn('spectator',q.out?.[u]?'Вернуть':'В зрители',u,'tiny'):''}</div>`).join('')}</article>${seriesButtons(q)}`
 }
 function updateFlight(){
  const q=pub?.rocket
@@ -401,7 +418,7 @@ function tickets(){
  }).join('')||panel('Пока нет ставок. Выбери исход в разделе «Линия».')
 }
 function rank(){
- if(pub.rocket?.phase==='final')return totals()+panel('<b>Результаты «Линии»</b>'+entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance)+'</p>').join(''))
+ if(pub.rocket?.phase==='final'||pub.rocket?.carry)return totals()+panel('<b>Результаты «Линии»</b>'+entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance)+'</p>').join(''))
  const list=entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance)
  return panel(`<div class="tag">${pub.finished?'Итоги «Линии»':'Текущий лидер'}</div><h2>${list.filter(([,x])=>x.balance===list[0][1].balance).map(([,x])=>esc(x.name)).join(', ')} 🏆</h2>${list.map(([u,x])=>`<div class="row score"><span>${1+list.findIndex(([,y])=>y.balance===x.balance)}. ${esc(x.avatar)} ${esc(x.name)} ${u===uid?'· ты':''}</span><b>${money(x.balance)}</b></div>`).join('')}<p class="dim">${pub.finished?'Все события рассчитаны.':'Пока ставки в игре, в таблице показан свободный баланс.'}</p>`)
 }
@@ -412,6 +429,7 @@ function admin(){
  <hr><p class="dim">Ставки и полёты обрабатываются в облаке. Закрывай приём ставок до начала события.</p>
  <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Линия завершена':btn('pause','Закрыть все события')}
  ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить Линию'):''}${btn('removeRoom','Удалить комнату',code,'warn')}</div>`)+
+ seriesButtons(pub.rocket||whole.parkedRocket)+
  entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
  <small>${values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length} ставок</small>
  ${pub.finished?'':`<div class="stack">${m.result<0&&m.result!==-2?`<div class="row">${btn('edit','Изменить',k)}${btn('toggle',m.open?'Закрыть':'Открыть',k)}</div>`:''}${pub.started?btn('settle',m.result===-1?'Рассчитать':'Исправить итог',k):btn('delete','Удалить',k)}</div>`}`)).join('')
@@ -484,7 +502,7 @@ function approve(r,u,old){
  check(q?.phase!=='flight','Перенеси место между полётами')
  check(old!==HOST&&p.players[old],'Нельзя перенести это место')
  if(q){
- for(const map of [q.bank,q.stakes,q.wins,q.out,q.last?.stakes,q.last?.wins]){
+ for(const map of [q.bank,q.carry,q.stakes,q.wins,q.out,q.last?.stakes,q.last?.wins]){
  if(map&&Object.hasOwn(map,old)){map[u]=map[old];delete map[old]}
  }
  }
@@ -531,6 +549,23 @@ async function click(a,v){
  if(a==='fill'){
  const list=values(pub.players)
  list.forEach((x,i)=>{$('#market').elements['l'+i].value=x.name;$('#market').elements['o'+i].value=(list.length*.9).toFixed(2)})
+ return
+ }
+ if(a==='resetRocket'||a==='replay'){
+ const again=a==='replay',hidden=!pub.rocket
+ const message=again?'Начать ещё 10 полётов с 300 🍊 у каждого? Выигрыши за прошлые серии сохранятся.':
+ 'Полностью обнулить Ракету для всех? Все серии, ставки и выигрыши Ракеты в этой комнате будут удалены безвозвратно. Все начнут с 300 🍊. События, ставки и балансы Линии сохранятся.'
+ if(!confirm(message))return
+ await mutate(r=>{
+  const q=hidden?r.parkedRocket:r.public.rocket
+  check(q&&q.token===v&&(!again||q.phase==='final'),'Игра уже изменилась. Проверь текущую серию.')
+  const fresh=newSeries(r.public.players,again?q:null)
+  if(hidden)r.parkedRocket=fresh
+  else r.public.rocket=fresh
+  delete r.stopAtMs
+ })
+ lastBurst='';scrollTo(0,0)
+ note(again?'Новая серия · выигрыши сохранены':'Ракета обнулена · Линия сохранена')
  return
  }
  if(a==='hideRocket'){
