@@ -412,12 +412,39 @@ function line(){
  return panel(`<div class="tag">${state(m)}${used(k)?' • В купоне':''}</div><h3>${esc(m.title)}</h3><div class="grid">${m.labels.map((v,i)=>`<button data-a="pick" data-v="${k}:${i}" class="${slip[k]?.pick===i?'picked':''}" ${active?'':'disabled'}><span>${esc(v)}</span><b>${m.odds[i].toFixed(2)}</b></button>`).join('')}</div>`)
  }).join('')+rules
 }
+let allBets=false,byPlayer='',byEvent=''
 function tickets(){
- return values(mine?.tickets).sort((a,b)=>b.time-a.time).map(b=>{
- const t=ticket(b,pub)
- return panel(`<div class="row"><b>${t.label}</b><small>${money(b.amount)} × ${t.factor.toFixed(2)}</small></div>${b.legs.map(l=>`<p>${esc(pub.markets[l.key].title)}<br><small>${esc(pub.markets[l.key].labels[l.pick])} · ${l.odds.toFixed(2)}</small></p>`).join('')}<hr>${t.label==='В игре'?'Возможная выплата '+money(Math.round(t.factor*b.amount)):'Выплата '+money(t.pay)}`)
- }).join('')||panel('Пока нет ставок. Выбери исход в разделе «Линия».')
+ const all=host&&allBets
+ const switcher=host?`<div class="row">${btn('betScope','Мои','mine',all?'':'picked')}${btn('betScope','Все ставки','all',all?'picked':'')}</div>`:''
+ let filters=''
+ if(all){
+  if(!pub.players[byPlayer])byPlayer=''
+  if(!pub.markets?.[byEvent])byEvent=''
+  const select=(key,title,chosen,options)=>`<select aria-label="${title}" data-filter="${key}"><option value="">${title}</option>${options.map(([id,text])=>`<option value="${esc(id)}" ${id===chosen?'selected':''}>${esc(text)}</option>`).join('')}</select>`
+  filters=select('player','Все игроки',byPlayer,entries(pub.players).map(([id,x])=>[id,x.avatar+' '+x.name]))+
+   select('event','Все события',byEvent,entries(pub.markets).map(([id,m])=>[id,m.title]))
+ }
+ const rows=(all?entries(whole.private):[[uid,mine]])
+  .filter(([id])=>pub.players[id]&&(!all||!byPlayer||byPlayer===id))
+  .flatMap(([id,bag])=>values(bag?.tickets).map(b=>({id,b})))
+  .filter(({b})=>!all||!byEvent||b.legs.some(l=>l.key===byEvent))
+  .sort((a,b)=>b.b.time-a.b.time)
+ const head=all?panel(filters+`<div class="row"><small>Купонов · ${rows.length}</small><b>${money(rows.reduce((sum,{b})=>sum+b.amount,0))}</b></div>`):''
+ const cards=rows.map(({id,b})=>{
+  const t=ticket(b,pub),x=pub.players[id]
+  const author=all?`<div class="row"><strong>${esc(x.avatar)} ${esc(x.name)}</strong><small>${new Date(b.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} МСК</small></div><hr>`:''
+  return panel(author+`<div class="row"><b>${t.label}</b><small>${money(b.amount)} × ${t.factor.toFixed(2)}</small></div>
+  ${b.legs.length>1?'<small>Экспресс · '+b.legs.length+' события</small>':''}
+  ${b.legs.map(l=>`<p class="${all&&byEvent===l.key?'gold':''}">${esc(pub.markets[l.key].title)}<br><small>${esc(pub.markets[l.key].labels[l.pick])} · ${l.odds.toFixed(2)}</small></p>`).join('')}<hr>${t.label==='В игре'?'Возможная выплата '+money(Math.round(t.factor*b.amount)):'Выплата '+money(t.pay)}`)
+ }).join('')
+ return switcher+head+(cards||panel(all?'По этому выбору ставок пока нет.':'Пока нет ставок. Выбери исход в разделе «Линия».'))
 }
+view.addEventListener('change',e=>{
+ if(!host||!e.target.dataset.filter)return
+ if(e.target.dataset.filter==='player')byPlayer=e.target.value
+ else byEvent=e.target.value
+ paint()
+})
 function rank(){
  if(pub.rocket?.phase==='final'||pub.rocket?.carry)return totals()+panel('<b>Результаты «Линии»</b>'+entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance)+'</p>').join(''))
  const list=entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance)
@@ -425,7 +452,7 @@ function rank(){
 }
 function admin(){
  const requests=entries(whole.joinRequests)
- return panel(`<div class="tag">Комната · ${values(pub.players).length} / ${CAPACITY}</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${pub.rocket?btn('hideRocket','Скрыть Ракету'):btn('launch','🚀 Раскрыть Ракету')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ return panel(`<div class="tag">Комната · ${values(pub.players).length} / ${CAPACITY}</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${btn('allTickets','Все ставки')}${pub.rocket?btn('hideRocket','Скрыть Ракету'):btn('launch','🚀 Раскрыть Ракету')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
  <details id="roster" style="margin-top:14px" ${$('#roster')?.open?'open':''}>
  <summary>Участники · ${values(pub.players).length} из ${CAPACITY}</summary>
  ${entries(pub.players).map(([u,x])=>`<div class="row score"><span style="overflow-wrap:anywhere">${esc(x.avatar)} ${esc(x.name)}</span>${u===HOST?'<small>Ведущий</small>':btn('expel','Удалить',u,'tiny warn')}</div>`).join('')}
@@ -437,7 +464,7 @@ function admin(){
  ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить Линию'):''}${btn('removeRoom','Удалить комнату',code,'warn')}</div>`)+
  seriesButtons(pub.rocket||whole.parkedRocket)+
  entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
- <small>${values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length} ставок</small>
+ ${btn('allTickets','Ставки · '+values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length,k,'tiny')}
  ${pub.finished?'':`<div class="stack">${m.result<0&&m.result!==-2?`<div class="row">${btn('edit','Изменить',k)}${btn('toggle',m.open?'Закрыть':'Открыть',k)}</div>`:''}${pub.started?btn('settle',m.result===-1?'Рассчитать':'Исправить итог',k):btn('delete','Удалить',k)}</div>`}`)).join('')
 }
 function paint(){
@@ -539,6 +566,14 @@ function approve(r,u,old){
  r.members[u]=true;delete r.joinRequests[u]
 }
 async function click(a,v){
+ if(a==='betScope'||a==='allTickets'){
+  check(host,'Только для ведущего')
+  allBets=a==='allTickets'||v==='all'
+  if(a==='allTickets'){byPlayer='';byEvent=v||''}
+  tab='bets';paint()
+  if(a==='allTickets')scrollTo(0,0)
+  return
+ }
  if(a==='expel'){
   const player=pub.players[v]
   check(host&&v!==HOST&&player,'Удалить можно только участника')
