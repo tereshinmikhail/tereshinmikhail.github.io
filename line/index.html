@@ -202,7 +202,7 @@ const space=`<div class="moon"></div>
 const COUNT=10, MAX=18000
 const points=ms=>Math.floor(100*Math.exp(.00014*Math.max(0,Math.min(MAX,ms))))
 const rfactor=n=>'×'+(n/100).toFixed(2).replace('.',',')
-const randomFlight=()=>Math.floor(2000+(MAX-2000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
+const randomFlight=()=>Math.floor(3000+(MAX-3000)*(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296)**1.65)
 function fireworks(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  for(let i=0;i<62;i++){
@@ -239,6 +239,12 @@ function readyCheck(r){
 function begin(r){
  const p=r.public
  check(!p.rocket,'Ракета уже открыта')
+ if(r.parkedRocket){
+  p.rocket=r.parkedRocket
+  delete r.parkedRocket
+  for(const u of Object.keys(p.players))p.rocket.bank[u]??=START
+  return
+ }
  p.rocket={round:1,phase:'prep',token:id(),bank:Object.fromEntries(Object.keys(p.players).map(u=>[u,START]))}
 }
 function take(r,u,a){
@@ -318,7 +324,7 @@ function updateFlight(){
  $('#flight').classList.toggle('fly',ms>=0)
  countdown(ms)
  display('#number',ms< -3000?'✦':ms<0?Math.ceil(-ms/1000):rfactor(points(ms)))
- display('#caption',ms<0?'До старта':ms>=MAX?'Ждём ведущего':'Ещё в полёте · '+(values(q.stakes).length-values(q.wins).length))
+ display('#caption',ms<0?'До старта':ms>=MAX?'Проверяем результат':'Ещё в полёте · '+(values(q.stakes).length-values(q.wins).length))
  cash.disabled=!connected||posting||actionPending||!!win||!stake||ms<0||ms>=MAX
  display('#cash',!stake?'Наблюдаешь':win?'Забрал '+money(win.amount):posting||actionPending?'Проверяем…':ms<0?'Ставка '+money(stake):ms>=MAX?'Ожидание…':'Забрать '+money(Math.floor(stake*points(ms)/100)))
  const latest=entries(q.wins).sort((a,b)=>b[1].at-a[1].at)[0]
@@ -401,9 +407,9 @@ function rank(){
 }
 function admin(){
  const requests=entries(whole.joinRequests)
- return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${!pub.rocket?btn('launch','🚀 Раскрыть Ракету'):''}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
+ return panel(`<div class="tag">Комната · ${values(pub.players).length} / 8</div><div class="big">${code}</div><div class="stack">${btn('copy','Скопировать приглашение','','primary')}${pub.rocket?btn('hideRocket','Скрыть Ракету'):btn('launch','🚀 Раскрыть Ракету')}${!pub.finished?btn('reg',pub.registrationOpen?'Закрыть вход':'Открыть вход'):''}</div>
  ${requests.map(([u,x])=>`<hr><h3>${esc(x.avatar)} ${esc(x.name)}</h3><div class="row">${btn('approve','Принять',u,'primary')}${btn('deny','Отклонить',u)}</div>${btn('recover','Восстановить место игрока',u,'tiny')}`).join('')}
- <hr><p class="dim">Держи вкладку открытой. На вкладке «Линия» ты тоже можешь играть. Если свернёшь её, обработка новых заявок может приостановиться. Не закрывай событие позже его начала.</p>
+ <hr><p class="dim">Ставки и полёты обрабатываются в облаке. Закрывай приём ставок до начала события.</p>
  <div class="stack">${!pub.started?btn('start','Начать приём ставок','','primary'):pub.finished?'Линия завершена':btn('pause','Закрыть все события')}
  ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить Линию'):''}${btn('removeRoom','Удалить комнату',code,'warn')}</div>`)+
  entries(pub.markets).map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
@@ -416,7 +422,11 @@ function paint(){
  const tabs={line:'Линия',bets:'Ставки',rank:'Рейтинг'}
  if(pub.rocket){
  tabs.rocket='🚀 Ракета'
- if(!seenRocket){if(modal.open)modal.close();seenRocket=true;localStorage.revealedRoom=code;tab='rocket';scrollTo(0,0)}
+ if(!seenRocket){if(modal.open)modal.close();seenRocket=true;tab='rocket';scrollTo(0,0)}
+ }else{
+ seenRocket=false
+ selected=0;selectedToken=''
+ if(tab==='rocket'){tab=host?'admin':'line';scrollTo(0,0)}
  }
  if(host)tabs.admin='Пульт'+(count?' ('+count+')':'')
  for(const k in slip)if(used(k)||!open(pub.markets[k],pub)||pub.markets[k].odds[slip[k].pick]!==slip[k].odds)delete slip[k]
@@ -445,7 +455,7 @@ function paint(){
  return
  }
  const n=values(slip).length
- dock.innerHTML=actionPending?panel('Ждём подтверждения ставки. Если долго нет ответа, попроси ведущего открыть игру.'):n&&tab==='line'?btn('coupon',`${n===1?'Купон':'Экспресс · '+n} &nbsp; × ${factor().toFixed(2)} &nbsp; →`,'','primary'):''
+ dock.innerHTML=actionPending?panel('Ждём подтверждения ставки. Если долго нет ответа, проверь соединение.'):n&&tab==='line'?btn('coupon',`${n===1?'Купон':'Экспресс · '+n} &nbsp; × ${factor().toFixed(2)} &nbsp; →`,'','primary'):''
 }
 const factor=()=>values(slip).reduce((a,l)=>a*l.odds,1)
 function coupon(){
@@ -466,15 +476,15 @@ function editor(k){
 }
 const selectPlayers=()=>`<select name="person">${entries(pub.players).filter(([u])=>u!==uid).map(([u,x])=>`<option value="${u}">${esc(x.name)}</option>`).join('')}</select>`
 function approve(r,u,old){
- const p=r.public,j=r.joinRequests?.[u]
+ const p=r.public,q=p.rocket||r.parkedRocket,j=r.joinRequests?.[u]
  check(j&&!r.members[u]&&!p.finished,'Заявка недоступна')
  const name=j.name.trim()
  check(name&&icons.includes(j.avatar),'Некорректное имя или аватар')
  if(old){
- check(p.rocket?.phase!=='flight','Перенеси место между полётами')
+ check(q?.phase!=='flight','Перенеси место между полётами')
  check(old!==HOST&&p.players[old],'Нельзя перенести это место')
- if(p.rocket){
- for(const map of [p.rocket.bank,p.rocket.stakes,p.rocket.wins,p.rocket.out,p.rocket.last?.stakes,p.rocket.last?.wins]){
+ if(q){
+ for(const map of [q.bank,q.stakes,q.wins,q.out,q.last?.stakes,q.last?.wins]){
  if(map&&Object.hasOwn(map,old)){map[u]=map[old];delete map[old]}
  }
  }
@@ -484,7 +494,7 @@ function approve(r,u,old){
  check(values(p.players).length<8,'В комнате уже восемь человек')
  check(!values(p.players).some(x=>x.name.toLowerCase()===name.toLowerCase()),'Такое имя уже занято')
  p.players[u]={name,avatar:j.avatar,balance:1000}
- if(p.rocket)p.rocket.bank[u]=START
+ if(q)q.bank[u]=START
  }
  r.members[u]=true;delete r.joinRequests[u]
 }
@@ -521,6 +531,19 @@ async function click(a,v){
  if(a==='fill'){
  const list=values(pub.players)
  list.forEach((x,i)=>{$('#market').elements['l'+i].value=x.name;$('#market').elements['o'+i].value=(list.length*.9).toFixed(2)})
+ return
+ }
+ if(a==='hideRocket'){
+ const wait='Дождись конца полёта, чтобы все успели забрать выигрыш'
+ check(pub.rocket?.phase!=='flight',wait)
+ if(confirm('Скрыть Ракету у всех? Раунд, ставки и балансы сохранятся.'))await mutate(r=>{
+  const q=r.public.rocket
+  check(q&&!r.parkedRocket,'Ракета уже скрыта')
+  check(q.phase!=='flight',wait)
+  q.token=id()
+  r.parkedRocket=q
+  delete r.public.rocket
+ })
  return
  }
  if(a==='launch'){
