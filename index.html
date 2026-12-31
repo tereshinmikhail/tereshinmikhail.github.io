@@ -29,7 +29,7 @@ main{position:relative;isolation:isolate;min-height:100svh;height:max(100svh,320
 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 header{position:absolute;top:6%;width:100%;font:bold 11px Arial;letter-spacing:4px}
 h1{position:absolute;top:21%;width:100%;font:italic min(9vw,6.6svh) Georgia,"Times New Roman",serif;margin:0;text-shadow:0 2px 20px #ffe2aa44}
-strong{display:block;font:normal min(38vw,26svh)/1 Georgia,"Times New Roman",serif;letter-spacing:-.055em;padding-right:.055em;background:linear-gradient(#fffdf1 22%,#ffdfa1 82%);background-clip:text;-webkit-background-clip:text;color:transparent;font-variant-numeric:lining-nums}
+strong{display:block;width:fit-content;margin:auto;cursor:pointer;font:normal min(38vw,26svh)/1 Georgia,"Times New Roman",serif;letter-spacing:-.055em;padding-right:.055em;background:linear-gradient(#fffdf1 22%,#ffdfa1 82%);background-clip:text;-webkit-background-clip:text;color:transparent;font-variant-numeric:lining-nums}
 button{position:absolute;top:61%;transform:translate(-50%,-50%);left:50%;border:1px solid #fff2ca;background:linear-gradient(#ffedbd,#ffce83);color:#18203a;font:bold 17px Arial;opacity:1;padding:17px 36px;border-radius:40px;white-space:nowrap;box-shadow:0 0 36px #ffbd5b44;-webkit-text-fill-color:#18203a}
 details{position:absolute;bottom:max(3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#071530db;border:1px solid #ffffff36;border-radius:24px;color:#e3ecff;font-size:14px;backdrop-filter:blur(14px)}
 summary{cursor:pointer;list-style:none;padding:14px 20px;white-space:nowrap}
@@ -48,6 +48,7 @@ a:hover{background:#ffffff12}
 .games .rocket{background:linear-gradient(125deg,#6126c9,#c13089);color:white;-webkit-text-fill-color:white;border-color:#ffc2ef;box-shadow:0 0 24px #c34aff66}
 @media(max-width:440px){.games{flex-direction:column;max-width:242px;gap:10px;top:61%}.games button{padding:14px 12px}h1{top:18%}}
 @media(max-height:600px){.games{top:62%;gap:6px}.games button{padding:11px 12px;font-size:14px}h1{top:14%}}
+@media(max-height:450px) and (min-aspect-ratio:3/2){details:not([open]){left:auto;right:2%;transform:none;font-size:12px}details:not([open]) summary{padding:9px 10px}}
 @media(max-height:450px){.games{flex-direction:row;max-width:none}}
 </style></head>
 <body>
@@ -90,6 +91,7 @@ function shape(color,...pts){
  c.closePath();c.fill()
 }
 function fir(x,y,s,color,ice,lit=false){
+ if(ice)trees.push({x,y,s})
  for(let j=0;j<10;j++){
   const t=1-j*.091,b=y-s*(1-t),r=s*t*.25
   const tip=b-s*(.14+.24*t)
@@ -103,9 +105,13 @@ function fir(x,y,s,color,ice,lit=false){
   }
  }
 }
+const dark=new Set()
+let houses=[],trees=[],powder=[],salvo=[],taps=[]
 function cottage(x,y,s){
+ const lit=!dark.has(houses.length)
+ houses.push({x,y,s})
  c.save();c.translate(x,y);c.scale(s,s)
- glow(0,-18,100,'#ffb87564')
+ if(lit)glow(0,-18,100,'#ffb87564')
  c.fillStyle='#372941';c.fillRect(22,-62,9,37)
  c.fillStyle='#deedff';c.fillRect(20,-64,13,4)
  shape('#49314a',-40,0,-40,-28,-13,-59,40,-29,40,0)
@@ -113,17 +119,21 @@ function cottage(x,y,s){
  shape('#728bc0',-14,-61,18,-61,49,-27,12,-27)
  shape('#d5e5ff',-48,-26,-14,-65,18,-65,49,-28,14,-32,-14,-56,-43,-23)
  for(const a of [-29,-10,23]){
-  glow(a+5,-15,21,'#ffac34ab')
-  c.fillStyle='#ffdc84';c.fillRect(a,-22,10,14)
-  c.fillStyle='#874634';c.fillRect(a+4,-22,1,14);c.fillRect(a,-16,10,1)
+  if(lit)glow(a+5,-15,21,'#ffac34ab')
+  c.fillStyle=lit?'#ffdc84':'#162039';c.fillRect(a,-22,10,14)
+  c.fillStyle=lit?'#874634':'#354365';c.fillRect(a+4,-22,1,14);c.fillRect(a,-16,10,1)
  }
- dot(-14,-36,4,'#ffdf95')
+ dot(-14,-36,4,lit?'#ffdf95':'#162039')
  c.restore()
 }
-function layout(){
+function layout(refresh=false){
+ const repaint=refresh===true
+ const oldSeed=seed
+ houses=[];trees=[]
+ if(!repaint){powder=[];salvo=[];bursts=[];taps=[]}
  seed=2027;w=page.clientWidth;h=page.clientHeight;d=Math.min(devicePixelRatio,2)
  for(const el of [canvas,backdrop]){el.width=w*d;el.height=h*d;el.getContext('2d').scale(d,d)}
- c=backdrop.getContext('2d');lights=[];bursts=[]
+ c=backdrop.getContext('2d');lights=[]
  const sky=c.createLinearGradient(0,0,0,h)
  ;['#050e29','#142758','#38518b','#c08eab','#ffd6ab'].forEach((col,i)=>sky.addColorStop([0,.36,.63,.77,1][i],col))
  c.fillStyle=sky;c.fillRect(0,0,w,h)
@@ -162,7 +172,13 @@ function layout(){
  const fade=c.createLinearGradient(0,h*.86,0,h);fade.addColorStop(0,'#06122e00');fade.addColorStop(1,'#040c23')
  c.fillStyle=fade;c.fillRect(0,h*.86,w,h*.14)
  snow=Array.from({length:Math.min(320,w*h/3200)},()=>[rand()*w,rand()*h,.45+rand()**3*1.85])
- c=screenCtx;cancelAnimationFrame(frame);last=0;next=0;plane=null;flyAt=performance.now()+5200+Math.random()*3500;draw(performance.now())
+ c=screenCtx
+ if(repaint){
+  seed=oldSeed
+  if(motion.matches){last=0;draw(performance.now())}
+  return
+ }
+ cancelAnimationFrame(frame);last=0;next=0;plane=null;flyAt=performance.now()+5200+Math.random()*3500;draw(performance.now())
 }
 const palettes=[
  ['#ff388c','#ff9557','#ffcfbc'],['#31dcff','#54ffbb','#d8ffff'],
@@ -230,6 +246,8 @@ function fireworks(t){
  }
  c.restore()
 }
+const banners=['Я ЗА ОЛИВЬЕ','ВЕЗУ МАЙОНЕЗ','Я СВОЙ','ГАЛЯ, ОТМЕНА!','ЭТО ДОСТАВКА']
+let banner=pick(banners.length)
 function flyby(t){
  if(t<flyAt)return
  if(!plane){
@@ -238,6 +256,7 @@ function flyby(t){
   const games=document.querySelector('.games').getBoundingClientRect()
   const mid=games.top-title.bottom>68*scale
   const height=mid?(title.bottom+games.top)/2-page.getBoundingClientRect().top:h*.124
+  banner=(banner+1)%banners.length
   plane={start:t,scale,height,duration:Math.min(13500,5800+w*4)}
  }
  const {start,scale,height,duration}=plane,u=(t-start)/duration
@@ -255,7 +274,7 @@ function flyby(t){
  c.closePath();c.fillStyle='#bd2948';c.fill()
  c.strokeStyle='#ffc38e';c.stroke()
  c.fillStyle='#fff4d5';c.textAlign='center';c.font='bold '+Math.max(12,10/scale)+'px Arial,sans-serif'
- c.fillText('Я ЗА ОЛИВЬЕ',-118,4+wave(5)*.4,103)
+ c.fillText(banners[banner],-118,4+wave(5)*.4,103)
  // Swept flying wing, rear propeller and navigation lights.
  c.strokeStyle='#9bb4dc';c.lineWidth=1.1
  shape('#10182e',43,0,-29,-30,-24,-7,-31,-4,-31,4,-24,7,-29,30)
@@ -293,17 +312,60 @@ function draw(t){
  if(t>=next&&!motion.matches){
   burst(w*(rand()>.5?.85:.15),h*(.11+rand()*.07),t);next=t+2800
  }
+ while(salvo.length&&salvo[0].at<=t){
+  const {x,y,at}=salvo.shift()
+  if(t-at<500)burst(w*x,h*y,at,true)
+ }
  fireworks(t)
+ for(const p of powder){
+  const u=(t-p.t)/p.life
+  if(u<0||u>=1)continue
+  c.globalAlpha=.94*(1-u*u)
+  dot(p.x+p.v*u+5*Math.sin(7*u),p.y+p.drop*u*u-18*u,p.r,'#f1f8ff')
+ }
+ if(powder.length)powder=powder.filter(p=>t-p.t<p.life)
  if(!motion.matches)flyby(t)
  for(const [x,y,r] of snow){
   c.globalAlpha=.32+r*.19;dot(x+Math.sin(t*.00065+y)*13,(y+t*r*.021)%h,r,'white')
  }
  c.globalAlpha=1
 }
+function shake(tree,t){
+ const {x,y,s}=tree
+ for(let i=0;i<92;i++){
+  const depth=.18+Math.random()*.77,side=i%2?1:-1
+  powder.push({x:x+side*s*depth*(.08+Math.random()*.15),y:y-s*(1-depth),
+   t:t+depth*220+pick(110),v:side*(10+Math.random()*s*.24),r:1+Math.random()*2.6,
+   drop:60+s*.6,life:820+pick(780)})
+ }
+ powder=powder.slice(-460)
+}
+function finale(t){
+ bursts=[];next=t+5200
+ salvo=[
+  [0,.5,.18],[370,.19,.34],[370,.81,.34],[850,.33,.15],[1030,.67,.15],
+  [1500,.5,.42],[1940,.2,.24],[2110,.8,.24],[2570,.32,.4],[2570,.68,.4],
+  [2980,.17,.13],[2980,.83,.13],[3190,.5,.25]
+ ].map(([ms,x,y])=>({at:t+ms,x,y}))
+}
 page.addEventListener('click',e=>{
- if(motion.matches||e.target.closest('button,details'))return
- const box=page.getBoundingClientRect()
- ignite(e.clientX-box.left,e.clientY-box.top,performance.now())
+ if(e.target.closest('button,details'))return
+ const box=page.getBoundingClientRect(),t=performance.now()
+ const x=e.clientX-box.left,y=e.clientY-box.top
+ if(e.target.closest('strong')){
+  if(motion.matches)return
+  taps=taps.filter(at=>t-at<2000);taps.push(t)
+  if(taps.length===5){taps=[];finale(t);return}
+ }else taps=[]
+ const tree=trees.findLast(o=>y>=o.y-o.s-5&&y<=o.y+4&&Math.abs(x-o.x)<12+.25*(o.s+y-o.y))
+ if(tree){if(!motion.matches)shake(tree,t);return}
+ const home=houses.findLast(o=>Math.abs(x-o.x)<=Math.max(14,48*o.s)&&y>=o.y-Math.max(25,65*o.s)&&y<=o.y+5)
+ if(home){
+  const id=houses.indexOf(home)
+  if(!dark.delete(id))dark.add(id)
+  layout(true);return
+ }
+ if(!motion.matches)ignite(x,y,t)
 })
 addEventListener('resize',layout);motion.addEventListener('change',layout);layout()
 </script></body></html>
