@@ -405,12 +405,14 @@ async function drain(){
 const used=k=>values(mine?.tickets).some(t=>t.legs.some(l=>l.key===k))
 const when=m=>m.until?' · до '+new Date(m.until).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})+' МСК':''
 const state=m=>m.result===-2?'Возврат':m.result>=0?'Итог · '+esc(m.labels[m.result]):!pub.started?'Скоро':open(m,pub)?'Открыто'+when(m):'Закрыто'
+const nextOrder=p=>1+values(p.markets).reduce((max,m)=>Math.max(max,m.creationOrder||0),0)
 function newestMarkets(){
  return entries(pub.markets).sort(([,a],[,b])=>(b.creationOrder||0)-(a.creationOrder||0))
 }
 function line(){
+ const group=([k,m])=>!open(m,pub)?2:used(k)?1:0
  return (!pub.started?panel('Ведущий готовит линию. Пока можно посмотреть события.'):pub.finished?panel('Игра завершена. Итоги в рейтинге.'):'' )+
- newestMarkets().sort((a,b)=>Number(open(b[1],pub))-Number(open(a[1],pub))).map(([k,m])=>{
+ newestMarkets().sort((a,b)=>group(a)-group(b)).map(([k,m])=>{
  const active=open(m,pub)&&!used(k)
  return panel(`<div class="tag">${state(m)}${used(k)?' • В купоне':''}</div><h3>${esc(m.title)}</h3><div class="grid">${m.labels.map((v,i)=>`<button data-a="pick" data-v="${k}:${i}" class="${slip[k]?.pick===i?'picked':''}" ${active?'':'disabled'}><span>${esc(v)}</span><b>${m.odds[i].toFixed(2)}</b></button>`).join('')}</div>`)
  }).join('')+rules
@@ -467,7 +469,7 @@ function admin(){
  ${!pub.finished?btn('new','＋ Добавить событие')+btn('bonus','Начислить бонус'):''}${pub.started&&!pub.finished?btn('finish','Завершить Линию'):''}${btn('removeRoom','Удалить комнату',code,'warn')}</div>`)+
  seriesButtons(pub.rocket||whole.parkedRocket)+
  newestMarkets().map(([k,m])=>panel(`<div class="tag">${state(m)}</div><h3>${esc(m.title)}</h3>
- ${btn('allTickets','Ставки · '+values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length,k,'tiny')}
+ ${btn('allTickets','Ставки · '+values(whole.private).flatMap(x=>values(x.tickets)).filter(t=>t.legs.some(l=>l.key===k)).length,k,'tiny')} ${!pub.finished&&m.result===-1&&(!pub.started||open(m,pub))?btn('raise','↑ Наверх',k,'tiny'):''}
  ${pub.finished?'':`<div class="stack">${m.result<0&&m.result!==-2?`<div class="row">${btn('edit','Изменить',k)}${btn('toggle',m.open?'Закрыть':'Открыть',k)}</div>`:''}${pub.started?btn('settle',m.result===-1?'Рассчитать':'Исправить итог',k):btn('delete','Удалить',k)}</div>`}`)).join('')
 }
 function paint(){
@@ -673,6 +675,10 @@ async function click(a,v){
  await mutate(r=>{
  const p=r.public,m=p.markets?.[v]
  check(!p.finished,'Игра завершена')
+ if(a==='raise'){
+  check(m?.result===-1&&(!p.started||open(m,p)),'Приём уже закрыт')
+  m.creationOrder=nextOrder(p)
+ }
  if(a==='approve')approve(r,v)
  if(a==='deny'&&r.joinRequests)delete r.joinRequests[v]
  if(a==='reg')p.registrationOpen=!p.registrationOpen
@@ -689,6 +695,7 @@ async function click(a,v){
  p.finished=true;p.registrationOpen=false
  }
  })
+ if(a==='raise')note('Событие поднято наверх')
  modal.close()
 }
 document.addEventListener('click',async e=>{
@@ -735,7 +742,7 @@ async function submit(f){
  const p=r.public,old=p.markets[k]
  check(!p.finished&&(!key||old?.result===-1),'Событие недоступно')
  if(old&&values(r.private).some(x=>values(x.tickets).some(t=>t.legs.some(l=>l.key===k))))check(old.title===d.title.trim()&&JSON.stringify(old.labels)===JSON.stringify(labels),'После ставки можно менять только время и коэффициенты')
- const creationOrder=old?(old.creationOrder||0):1+values(p.markets).reduce((max,m)=>Math.max(max,m.creationOrder||0),0)
+ const creationOrder=old?(old.creationOrder||0):nextOrder(p)
  p.markets[k]={...market(d.title.trim(),labels,odds,until),creationOrder,open:old?.open??true}
  })
  }
