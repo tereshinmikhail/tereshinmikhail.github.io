@@ -306,8 +306,8 @@ async function autoFlight(){
 }
 function totals(){
  const q=pub.rocket
- const list=entries(pub.players).map(([u,x])=>({...x,plus:earned(q,u),total:x.balance+earned(q,u)})).sort((a,b)=>b.total-a.total)
- return panel(`<div class="tag">${q.phase!=='final'?'Общий счёт до текущей серии':pub.finished?'Итог двух игр':'Предварительный итог • Линия ещё идёт'}</div><h2>${pub.finished?'🏆 ':'Лидер · '}${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">Линия + выигрыш за все завершённые серии</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>${x.balance} + ${x.plus}</small></span><b>${money(x.total)}</b></div>`).join('')}`)
+ const list=entries(pub.players).map(([u,x])=>({...x,plus:x.rocketCredit||0,total:x.balance})).sort((a,b)=>b.total-a.total)
+ return panel(`<div class="tag">${q.phase!=='final'?'Текущий баланс':pub.finished?'Итог двух игр':'Предварительный итог • Линия ещё идёт'}</div><h2>${pub.finished?'🏆 ':'Лидер · '}${list.filter(x=>x.total===list[0].total).map(x=>esc(x.name)).join(', ')}</h2><p class="dim">${entries(pub.players).some(([u,x])=>earned(q,u)!==(x.rocketCredit||0))?'Ожидаем зачисления выигрыша':'Выигрыш в «Ракете» уже учтён в балансе'}</p>${list.map(x=>`<div class="row score"><span>${1+list.findIndex(y=>y.total===x.total)}. ${esc(x.avatar)} ${esc(x.name)}<br><small>Из «Ракеты» +${x.plus} 🍊</small></span><b>${money(x.total)}</b></div>`).join('')}`)
 }
 function rocket(){
  const q=pub.rocket,final=q.phase==='final',prep=q.phase==='prep',last=q.last
@@ -323,7 +323,7 @@ function rocket(){
  ${here?stake?`<h3>Ставка ${money(stake)} принята</h3>`:`<h3>Выбери ставку</h3><div class="row" id="amounts">${stakeSizes.map(n=>`<button data-a="stake" data-v="${n}" class="${selected===n?'picked':''}" ${n>usable(q,uid)?'disabled':''}>${n}</button>`).join('')}</div>
  <p class="dim">${q.round<COUNT?'Резерв на остальные полёты — '+money(10*(COUNT-q.round)):'Последний полёт'}</p><button id="ready" class="primary" data-a="ready" ${selected?'':'disabled'}>${selected?'Готов · '+money(selected):'Готов'}</button>`:'<p>Ты наблюдаешь за полётом</p>'}
  <p class="dim">Пока без подтверждения — ${pending.map(u=>esc(pub.players[u].name)).join(', ')||'запуска'}</p></div>${result}
- <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. После каждой серии к общему счёту прибавится остаток сверх 300 🍊. Счёт «Линии» не уменьшится.</details>`:
+ <details class="panel" ${q.round===1?'open':''}><summary>Правила финала</summary>У каждого 300 🍊 для 10 полётов. Когда все готовы, начнётся отсчёт. Забери ставку с множителем до взрыва, иначе она сгорит. Время фиксирует сервер. После 10 полётов всё сверх 300 🍊 переходит на баланс «Линии». Пока приём открыт, выигрыш можно ставить.</details>`:
  `<section class="sky" id="flight">${space}<div class="readout"><div id="number"></div><div id="caption"></div></div></section>
  <div id="controls"><button id="cash" class="primary" data-a="cash" disabled>Готовься</button></div><div id="ticker"></div>`}
  <article id="board"><div class="tag">Экипаж · банк</div>${entries(pub.players).sort(([a],[b])=>q.bank[b]-q.bank[a]).map(([u,x])=>`<div class="row"><span>${esc(x.avatar)} ${esc(x.name)}</span><span class="result">${q.out?.[u]?'зритель':q.wins?.[u]?rfactor(q.wins[u].at):q.stakes?.[u]?prep?'готов':'летит':'думает'}</span><b>${q.bank[u]}</b>${host&&prep&&!q.stakes?.[u]?btn('spectator',q.out?.[u]?'Вернуть':'В зрители',u,'tiny'):''}</div>`).join('')}</article>${seriesButtons(q)}`
@@ -361,6 +361,13 @@ setInterval(()=>{updateFlight();autoFlight()},50)
 function balances(r){
  const p=r.public
  for(const [u,x] of entries(p.players)){
+ // Include only the delta so old Line processors also honor credited winnings.
+ const q=p.rocket||r.parkedRocket
+ const credit=q?earned(q,u):0
+ if(credit!==(x.rocketCredit||0)){
+  x.bonus=(x.bonus||0)+credit-(x.rocketCredit||0)
+  x.rocketCredit=credit
+ }
  x.balance=1000+(x.bonus||0)
  for(const t of values(r.private?.[u]?.tickets))x.balance+=ticket(t,p).pay-t.amount
  }
@@ -397,10 +404,15 @@ async function mutate(fn){
  },{applyLocally:false})
  check(res.committed&&res.snapshot.exists(),'Комната недоступна')
 }
+function pendingRoom(){
+ if(!whole?.public)return false
+ const p=whole.public,q=p.rocket||whole.parkedRocket
+ return !!whole.actions||entries(p.players).some(([u,x])=>(x.rocketCredit||0)!==(q?earned(q,u):0))
+}
 async function drain(){
- if(busy||!whole?.actions||!connected)return
+ if(busy||!pendingRoom()||!connected)return
  busy=true
- try{await mutate(()=>{})}catch(e){fail(e)}finally{busy=false;if(whole?.actions)setTimeout(drain,1000)}
+ try{await mutate(()=>{})}catch(e){fail(e)}finally{busy=false;if(pendingRoom())setTimeout(drain,1000)}
 }
 const used=k=>values(mine?.tickets).some(t=>t.legs.some(l=>l.key===k))
 const when=m=>m.until?' · до '+new Date(m.until).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})+' МСК':''
@@ -451,7 +463,7 @@ view.addEventListener('change',e=>{
  paint()
 })
 function rank(){
- if(pub.rocket?.phase==='final'||pub.rocket?.carry)return totals()+panel('<b>Результаты «Линии»</b>'+entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance)+'</p>').join(''))
+ if(pub.rocket?.phase==='final'||pub.rocket?.carry)return totals()+panel('<b>Линия без начислений «Ракеты»</b>'+entries(pub.players).sort((a,b)=>(b[1].balance-(b[1].rocketCredit||0))-(a[1].balance-(a[1].rocketCredit||0))).map(([u,x])=>'<p>'+esc(x.name)+' · '+money(x.balance-(x.rocketCredit||0))+'</p>').join(''))
  const list=entries(pub.players).sort((a,b)=>b[1].balance-a[1].balance)
  return panel(`<div class="tag">${pub.finished?'Итоги «Линии»':'Текущий лидер'}</div><h2>${list.filter(([,x])=>x.balance===list[0][1].balance).map(([,x])=>esc(x.name)).join(', ')} 🏆</h2>${list.map(([u,x])=>`<div class="row score"><span>${1+list.findIndex(([,y])=>y.balance===x.balance)}. ${esc(x.avatar)} ${esc(x.name)} ${u===uid?'· ты':''}</span><b>${money(x.balance)}</b></div>`).join('')}<p class="dim">${pub.finished?'Все события рассчитаны.':'Пока ставки в игре, в таблице показан свободный баланс.'}</p>`)
 }
@@ -624,7 +636,7 @@ async function click(a,v){
  if(a==='resetRocket'||a==='replay'){
  const again=a==='replay',hidden=!pub.rocket
  const message=again?'Начать ещё 10 полётов с 300 🍊 у каждого? Выигрыши за прошлые серии сохранятся.':
- 'Полностью обнулить Ракету для всех? Все серии, ставки и выигрыши Ракеты в этой комнате будут удалены безвозвратно. Все начнут с 300 🍊. События, ставки и балансы Линии сохранятся.'
+ 'Полностью обнулить Ракету для всех? Все серии, ставки и выигрыши Ракеты в этой комнате будут удалены безвозвратно. Все начнут с 300 🍊. Выигрыш будет вычтен из баланса Линии. Уже сделанные ставки останутся. Если выигрыш потрачен, баланс может стать отрицательным.'
  if(!confirm(message))return
  await mutate(r=>{
   const q=hidden?r.parkedRocket:r.public.rocket
@@ -635,7 +647,7 @@ async function click(a,v){
   delete r.stopAtMs
  })
  lastBurst='';scrollTo(0,0)
- note(again?'Новая серия · выигрыши сохранены':'Ракета обнулена · Линия сохранена')
+ note(again?'Новая серия · выигрыши сохранены':'Ракета обнулена · баланс пересчитан')
  return
  }
  if(a==='hideRocket'){
