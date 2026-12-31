@@ -64,15 +64,40 @@ a:hover{background:#ffffff12}
 <a href="./lure-catalog/">Каталог приманок</a>
 </details>
 </main>
-<script>
-try{
- const invite=localStorage.revealedRoom
- if(invite===localStorage.lineRoom&&/^[A-Z0-9]{6}$/.test(invite)){
- const link=document.querySelector('#secret')
- link.hidden=false
- link.onclick=()=>location.href='./line/#'+invite
- }
-}catch{}
+<script type="module">
+const link=document.getElementById('secret')
+let stop=()=>{}
+function reset(){stop();stop=()=>{};link.hidden=true;link.onclick=null}
+async function watchRoom(){
+ reset()
+ const invite=localStorage.lineRoom
+ if(!/^[A-Z0-9]{6}$/.test(invite||''))return
+ const {initializeApp}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js')
+ const {getAuth,onAuthStateChanged}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
+ const {getDatabase,ref,onValue}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js')
+ const app=initializeApp({
+ apiKey:"AIzaSyDQmRtH24YPkcb_c-vK_uDjKVIXzov2wRM",authDomain:"mishkaapps-d51cc.firebaseapp.com",
+ databaseURL:"https://mishkaapps-d51cc-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"mishkaapps-d51cc",messagingSenderId:"260066096056",appId:"1:260066096056:web:17bf7a3bf8d53415fa554d"
+})
+
+ const auth=getAuth(app),db=getDatabase(app)
+ let detach=()=>{}
+ const off=onAuthStateChanged(auth,user=>{
+  detach();link.hidden=true
+  if(!user)return
+  detach=onValue(ref(db,'rooms/'+invite+'/public/rocket/phase'),snap=>{
+   link.hidden=!snap.exists()
+   link.onclick=()=>location.href='./line/#'+invite
+  },()=>{link.hidden=true})
+ })
+ stop=()=>{off();detach()}
+}
+const refresh=()=>watchRoom().catch(()=>{link.hidden=true})
+addEventListener('storage',e=>{if(!e.key||e.key==='lineRoom')refresh()})
+addEventListener('pagehide',reset)
+addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+refresh()
 </script>
 <script>
 const page=document.querySelector('main'), canvas=document.querySelector('canvas'), screenCtx=canvas.getContext('2d')
@@ -261,12 +286,12 @@ function flyby(t){
  }
  const {start,scale,height,duration}=plane,u=(t-start)/duration
  if(u>1){plane=null;flyAt=t+24000+Math.random()*24000;return}
- const x=-55*scale+u*(w+280*scale),y=height+Math.sin(10*u)*4*scale
+ const x=-80*scale+u*(w+320*scale),y=height+Math.sin(10*u)*4*scale
  c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(.035*Math.cos(10*u))
  // A flexible holiday banner trails the aircraft.
  const wave=i=>Math.sin(t*.005-i*.9)*1.8
- c.strokeStyle='#c9d5ea99';c.lineWidth=.9
- c.beginPath();c.moveTo(-60,-11);c.lineTo(-29,0);c.lineTo(-60,11);c.stroke()
+ c.translate(-18,0);c.strokeStyle='#c9d5ea99';c.lineWidth=.9
+ c.beginPath();c.moveTo(-60,-11);c.lineTo(h<500?-11:-19,0);c.lineTo(-60,11);c.stroke()
  c.beginPath()
  for(let i=0;i<=12;i++)c.lineTo(-60-i*10,-12+wave(i))
  c.lineTo(-173,wave(12))
@@ -275,23 +300,41 @@ function flyby(t){
  c.strokeStyle='#ffc38e';c.stroke()
  c.fillStyle='#fff4d5';c.textAlign='center';c.font='bold '+Math.max(12,10/scale)+'px Arial,sans-serif'
  c.fillText(banners[banner],-118,4+wave(5)*.4,103)
- // Swept flying wing, rear propeller and navigation lights.
- c.strokeStyle='#9bb4dc';c.lineWidth=1.1
- shape('#10182e',43,0,-29,-30,-24,-7,-31,-4,-31,4,-24,7,-29,30)
- c.stroke()
- shape('#283859',43,0,-29,-30,-24,-23,14,-4,-25,-6,-25,0)
- shape('#546380',-29,-30,-36,-32,-32,-22,-26,-20)
- shape('#354869',-29,30,-36,31,-31,21,-26,20)
- shape('#435779',41,0,14,-4,-29,-3,-29,3,14,4)
- shape('#151d35',41,0,14,0,-29,0,-29,3,14,4)
- c.fillStyle='#0a1125';c.fillRect(-36,-3,9,6)
- c.strokeStyle='#c8e5ff86';c.lineWidth=2
- c.beginPath();c.ellipse(-37,0,1.6,4+Math.abs(Math.sin(t*.067))*10,0,0,Math.PI*2);c.stroke()
- for(const side of [-1,1]){
-  const color=side<0?'#ff3e42':'#34ffc7'
-  glow(-31,side*27,9,color);dot(-31,side*27,1.7,'#fff5d8')
+ // Three-quarter view, sunset light on the leading edges.
+ const metal=(x,y,X,Y,...stops)=>{
+  const g=c.createLinearGradient(x,y,X,Y)
+  stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v))
+  return g
  }
- if(t%1100<145){glow(8,0,11,'#ff3152');dot(8,0,2,'#fff2e4')}
+ const body=(path,fill)=>{
+  const outline=new Path2D(path)
+  c.fillStyle=fill;c.fill(outline)
+  c.lineWidth=.45;c.strokeStyle='#c2d7ee80';c.stroke(outline)
+ }
+ c.translate(23,0)
+ if(h<500)c.scale(.82,.72)
+ const bank=Math.sin(u*8)*.055
+ c.rotate(bank)
+ const steel=metal(-34,-20,-22,-17,'#243653','#8994a1','#f5cca0')
+ shape(steel,-31,-6,-26,-29,-22,-29,-24,-4)
+ shape('#233249',-33,-7,-26,-29,-28,-7)
+ body('M-3 -5 L59 -36 L66 -35 L15 0 Z',metal(32,-24,36,-16,'#192a42','#586c87','#b5c3cc','#ffdea9'))
+ dot(32,13,5,'#0b1425');dot(34,14,2,'#49647d')
+ shape('#a9bacc',41,9,59,9,41,10)
+ body('M-43 -9 Q-38 -14 -24 -11 L-17 -8 Q11 -8 25 -4 Q44 0 48 9 C51 21 6 14 -14 5 L-40 -5 Z',metal(4,-8,0,14,'#ffdea6','#a1abbb','#576882','#2e405b','#131f34'))
+ body('M-39 -7 Q-37 -14 -22 -11 L-18 -7 Z',metal(-27,-12,-27,-6,'#ffe2ac','#74849c','#243046'))
+ dot(-21,-8,1.8,'#121b2e')
+ body('M-32 -6 L-47 0 L-45 3 L-26 -3 Z',steel)
+ body('M-44 3 L-59 -15 L-54 -15 L-40 1 L-43 12 L-47 12 Z',metal(-51,-6,-46,-10,'#142339','#45556c','#e7c499'))
+ body('M-3 3 Q3 -2 14 4 L-56 37 L-65 36 Z',metal(-24,13,-20,22,'#1c2a43','#51647e','#a6b0bd','#ffe0ac'))
+ shape('#142238',-65,36,-3,3,2,2,-58,36)
+ c.strokeStyle='#d5e4ff88';c.lineWidth=1.6
+ c.beginPath();c.ellipse(-44,-9,2,3+Math.abs(Math.sin(t*.067))*10,-.16,0,Math.PI*2);c.stroke()
+ dot(-43,-9,1.7,'#ffc586')
+ for(const [a,b,color] of [[63,-35,'#ff343d'],[-60,36,'#37ffd2']]){
+  glow(a,b,9,color);dot(a,b,1.35,'#fff5d8')
+ }
+ if(t%1100<145){glow(0,-8,9,'#ff3152');dot(0,-8,1.5,'white')}
  c.restore()
 }
 function draw(t){
